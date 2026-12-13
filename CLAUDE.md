@@ -2,24 +2,32 @@
 
 수강생이 이 저장소 링크를 주며 "설치해 줘"라고 하면 아래 순서대로 진행한다. 수강생은 코딩을 모른다. 설명은 한국어로 짧게 하고, 명령어를 따라 치게 하지 말고 직접 실행한다.
 
-## 1. 설치 위치 — 반드시 원드라이브 밖
+**먼저 운영체제를 확인한다** (윈도우 / 맥). 아래에서 해당하는 쪽만 따른다.
 
-- 기본 위치: `%USERPROFILE%\sns-hyunhwangpan` (예: `C:\Users\<이름>\sns-hyunhwangpan`).
-- 바탕화면·문서·OneDrive 폴더 안에는 설치하지 않는다. `profiles\`(크롬 로그인 정보)가 클라우드로 올라가면 안 된다.
+## 1. 설치 위치 — 클라우드 동기화 폴더 밖
+
+- 윈도우: `%USERPROFILE%\sns-hyunhwangpan` (예: `C:\Users\<이름>\sns-hyunhwangpan`). 바탕화면·문서·OneDrive 안에는 설치하지 않는다.
+- 맥: `~/sns-hyunhwangpan` (예: `/Users/<이름>/sns-hyunhwangpan`). 데스크탑·문서·iCloud Drive 안에는 설치하지 않는다.
+- 이유: `profiles` 폴더(크롬 로그인 정보)가 클라우드로 올라가면 안 된다.
 - 이미 폴더가 있으면 덮어쓰지 말고 수강생에게 묻는다.
 
 ## 2. 필요한 프로그램
 
-없을 때만 설치한다(winget 사용, 설치 전 수강생에게 한 줄로 알림).
+없을 때만 설치한다(설치 전 수강생에게 한 줄로 알림).
 
-- Node.js LTS: `winget install -e --id OpenJS.NodeJS.LTS`
-- Git: `winget install -e --id Git.Git` (Git 없이 ZIP으로 받아도 된다)
-- Chrome이 없으면 설치를 안내한다.
+| | 윈도우 | 맥 |
+| --- | --- | --- |
+| 설치 도구 | winget (기본 내장) | Homebrew 없으면 설치: https://brew.sh 의 한 줄 명령 (맥 비밀번호는 수강생이 직접 입력) |
+| Node.js LTS | `winget install -e --id OpenJS.NodeJS.LTS` | `brew install node` |
+| Git | `winget install -e --id Git.Git` | `xcode-select --install` 또는 `brew install git` |
+| ffmpeg (배경음악) | `winget install -e --id Gyan.FFmpeg` | `brew install ffmpeg` |
+| Chrome | 없으면 설치 안내 | 없으면 설치 안내 (`/Applications/Google Chrome.app`) |
 
 설치 직후 새 터미널에서 `node -v` 로 확인한다.
 
 ## 3. 받기와 준비
 
+윈도우:
 ```
 git clone https://github.com/Sinaeru/sns-hyunhwangpan.git "%USERPROFILE%\sns-hyunhwangpan"
 cd "%USERPROFILE%\sns-hyunhwangpan"
@@ -28,15 +36,30 @@ copy accounts\예시계정.json.example accounts\내계정.json
 node setup.js
 ```
 
-- `accounts\내계정.json`의 `name`을 파일명과 같게(`내계정`) 맞춘다. 수강생이 계정 이름(예: 육아)을 말하면 파일명과 name을 그 이름으로 바꾼다.
-- `node setup.js`가 데이터 폴더(기본: 바탕화면\자동화 시스템)와 `제작법\<카테고리>.md`를 만들고 마지막 줄에 `배포현황.html` 경로를 출력한다.
+맥:
+```
+git clone https://github.com/Sinaeru/sns-hyunhwangpan.git ~/sns-hyunhwangpan
+cd ~/sns-hyunhwangpan
+npm install
+cp accounts/예시계정.json.example accounts/내계정.json
+node setup.js
+```
+
+- `accounts/내계정.json`의 `name`을 파일명과 같게(`내계정`) 맞춘다. 수강생이 계정 이름(예: 육아)을 말하면 파일명과 name을 그 이름으로 바꾼다.
+- `node setup.js`가 데이터 폴더(기본: 바탕화면/데스크탑의 `자동화 시스템`)와 `제작법/<카테고리>.md`를 만들고 마지막 줄에 `배포현황.html` 경로를 출력한다.
 
 ## 4. 현황판 서버 켜기 + 자동 시작
 
+윈도우:
 - `board_hidden.vbs`를 실행해 현황판 서버(127.0.0.1:5181)를 창 없이 켠다.
-- PC를 켤 때마다 자동으로 켜지도록 작업 스케줄러에 등록한다:
-  `schtasks /Create /TN "SNS 현황판 서버" /SC ONLOGON /TR "wscript.exe \"<설치폴더>\board_hidden.vbs\"" /F`
-- `배포현황.html`을 기본 브라우저로 연다. 현황판이 보이면 설치 완료라고 알린다.
+- 로그인할 때마다 켜지도록 등록: `schtasks /Create /TN "SNS 현황판 서버" /SC ONLOGON /TR "wscript.exe \"<설치폴더>\board_hidden.vbs\"" /F`
+
+맥:
+- `node setup.js`가 이미 서버를 켜고 로그인 시 자동 시작까지 등록한다(`~/Library/LaunchAgents/com.sns-hyunhwangpan.server.plist`).
+- 확인: `curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:5181/` 가 응답하면 된다. 안 되면 `launchctl print gui/$(id -u)/com.sns-hyunhwangpan.server` 로 원인을 본다.
+- 전날 자동 제작은 `com.sns-hyunhwangpan.nextday.plist` 로 등록된다(현황판에서 켜고 시간 저장 시). 맥이 잠자기 중이면 깨어난 뒤 실행된다.
+
+공통: `배포현황.html`을 기본 브라우저로 연다(맥: `open "<경로>"`). 현황판이 보이면 설치 완료라고 알린다.
 
 ## 5. 초기 세팅 (수강생과 대화로)
 
@@ -48,5 +71,8 @@ node setup.js
 
 - `autopost.json`은 모두 false로 둔다. 수강생이 한 번 지켜보며 성공한 채널만 켠다.
 - 계획 데이터(`콘텐츠계획.json` 등)를 고칠 땐 먼저 백업하고, 내가 만든 항목만 고친다.
-- `lib\*.js`를 고친 뒤에는 현황판 서버를 다시 시작한다(실행 중인 board_server.js 노드 프로세스를 끄고 board_hidden.vbs 실행).
+- `lib/*.js`를 고친 뒤에는 현황판 서버를 다시 시작한다.
+  - 윈도우: 실행 중인 board_server.js 노드 프로세스를 끄고 board_hidden.vbs 실행.
+  - 맥: `launchctl kickstart -k gui/$(id -u)/com.sns-hyunhwangpan.server`
+- 맥은 처음 자동 업로드 때 "터미널/node가 크롬을 제어하려 합니다" 같은 권한 창이 뜰 수 있다. 수강생에게 [허용]을 누르게 한다.
 - 설정 항목 설명은 `설정안내.txt`를 따른다.

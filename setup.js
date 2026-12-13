@@ -3,7 +3,44 @@ const path = require('path');
 const config = path.join(__dirname, 'config.json');
 const { spawnSync } = require('child_process');
 
+// ---- 맥: 작업 스케줄러 대신 launchd (~/Library/LaunchAgents) ----
+const os = require('os');
+const AGENTS = path.join(os.homedir(), 'Library', 'LaunchAgents');
+const xml = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function macAgent(label, args, extra, on) {
+  const file = path.join(AGENTS, label + '.plist');
+  const domain = 'gui/' + process.getuid();
+  spawnSync('launchctl', ['bootout', domain, file]); // 있으면 내림, 없으면 무시
+  if (!on) { fs.rmSync(file, { force: true }); return; }
+  const PATH = [path.dirname(process.execPath), path.join(os.homedir(), '.local', 'bin'),
+    '/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/bin', '/usr/sbin', '/sbin'].join(':');
+  fs.mkdirSync(AGENTS, { recursive: true });
+  fs.writeFileSync(file, `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>Label</key><string>${label}</string>
+<key>ProgramArguments</key><array>${args.map(a => `<string>${xml(a)}</string>`).join('')}</array>
+<key>WorkingDirectory</key><string>${xml(__dirname)}</string>
+<key>EnvironmentVariables</key><dict><key>PATH</key><string>${xml(PATH)}</string></dict>
+${extra}
+</dict></plist>
+`);
+  const r = spawnSync('launchctl', ['bootstrap', domain, file]);
+  if (r.error) throw r.error;
+  if (r.status !== 0) throw Error('launchctl 등록 실패: ' + String(r.stderr || '').trim());
+}
+// 맥에서 로그인할 때 현황판 서버 자동 시작 (윈도우는 board_hidden.vbs + 작업 스케줄러)
+function macServer() {
+  macAgent('com.sns-hyunhwangpan.server', [process.execPath, path.join(__dirname, 'board_server.js')],
+    '<key>RunAtLoad</key><true/><key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>', true);
+}
+
 function schedule({ on, time }) {
+  if (process.platform === 'darwin') {
+    const [h, m] = time.split(':').map(Number);
+    return macAgent('com.sns-hyunhwangpan.nextday', [process.execPath, path.join(__dirname, '예약작업', 'next_day.js')],
+      `<key>StartCalendarInterval</key><dict><key>Hour</key><integer>${h}</integer><key>Minute</key><integer>${m}</integer></dict>`, on);
+  }
   const name = '콘텐츠 전날 제작';
   const run = (...args) => spawnSync('schtasks.exe', args, { windowsHide: true });
   const command = '"' + process.execPath + '" "' + path.join(__dirname, '예약작업', 'next_day.js') + '"';
@@ -70,4 +107,5 @@ for (const [name, value] of Object.entries(initial)) {
 }
 require('./lib/board').writeBoard();
 schedule(getMake());
+if (process.platform === 'darwin') macServer();
 console.log(path.join(DATA, '배포현황.html'));
