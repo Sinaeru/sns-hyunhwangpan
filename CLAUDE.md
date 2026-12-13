@@ -75,6 +75,16 @@ node setup.js
 2. 자동 업로드나 협업 가져오기를 쓸 때만: `node login.js <계정이름>`으로 업로드 전용 크롬을 띄우고, 수강생이 직접 로그인하게 한다. 비밀번호를 묻거나 받지 않는다.
 3. [배포 새로고침]을 눌러 최근 글이 체크되는지 함께 확인한다.
 
+## 업데이트 ("최신 버전으로 업데이트해 줘")
+
+1. 설치 폴더에 `.git`이 있으면 `git pull`. 없으면(ZIP 설치) https://github.com/Sinaeru/sns-hyunhwangpan/archive/refs/heads/main.zip 을 임시 폴더에 받아 풀고, 프로그램 파일만 설치 폴더에 덮어쓴다.
+   - 절대 덮어쓰거나 지우지 말 것: `accounts/`, `config.json`, `profiles/`, `제작법/`, `autopost.json`(수강생이 켠 값), 데이터 폴더(`자동화 시스템`).
+2. `npm install` → `node setup.js` (기존 설정·데이터는 유지된다).
+3. 현황판 서버 다시 시작 (새 코드는 재시작해야 적용된다):
+   - 윈도우: 명령줄에 `board_server.js`가 있는 node 프로세스만 끄고 `board_hidden.vbs` 실행.
+   - 맥: `launchctl kickstart -k gui/$(id -u)/com.sns-hyunhwangpan.server`
+4. `node 점검.js` 로 확인하고, 현황판을 새로고침(F5)하라고 알린다.
+
 ## 지켜야 할 것
 
 - `autopost.json`은 모두 false로 둔다. 수강생이 한 번 지켜보며 성공한 채널만 켠다.
