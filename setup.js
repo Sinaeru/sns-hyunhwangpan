@@ -43,6 +43,18 @@ function winServer() {
   const body = 'CreateObject("WScript.Shell").Run "wscript.exe ""' + target + '""", 0, False\r\n';
   fs.writeFileSync(WIN_STARTUP, '﻿' + body, 'utf16le');
   spawnSync('wscript.exe', [target], { windowsHide: true }); // 지금 바로 켜기 (이미 켜져 있으면 그대로)
+  winShortcut();
+}
+// 윈도우: 바탕화면 'SNS 현황판' 아이콘 (누르면 서버 켜기 + 현황판 열기). 바탕화면이 OneDrive여도 실제 바탕화면에 만든다.
+function winShortcut() {
+  const vbs = path.join(__dirname, 'open_board.vbs');
+  const ps = `$d=[Environment]::GetFolderPath('Desktop'); $s=(New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $d 'SNS 현황판.lnk'));` +
+    `$s.TargetPath=Join-Path $env:WINDIR 'System32\\wscript.exe'; $s.Arguments='"' + $env:SNS_VBS + '"'; $s.WorkingDirectory=$env:SNS_DIR;` +
+    `$s.IconLocation=$env:SNS_ICON; $s.Description='SNS 현황판 열기'; $s.Save(); $d`;
+  const { CHROME } = require('./lib/browser');
+  const r = spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', ps], { windowsHide: true, encoding: 'utf8',
+    env: { ...process.env, SNS_VBS: vbs, SNS_DIR: __dirname, SNS_ICON: CHROME && fs.existsSync(CHROME) ? CHROME + ',0' : 'shell32.dll,13' } });
+  if (r.status !== 0) console.error('바탕화면 아이콘을 만들지 못했어요:', String(r.stderr || '').trim());
 }
 
 function schedule({ on, time }) {
@@ -95,7 +107,7 @@ fs.mkdirSync(recipes, { recursive: true });
 `, { flag: 'wx' });
 }
 }
-module.exports = { schedule, saveMake, WIN_STARTUP, ensureRecipes };
+module.exports = { schedule, saveMake, WIN_STARTUP, ensureRecipes, winShortcut };
 if (require.main !== module) return;
 if (!fs.existsSync(config)) {
   fs.copyFileSync(path.join(__dirname, 'config.example.json'), config, fs.constants.COPYFILE_EXCL);

@@ -181,6 +181,9 @@ const server = http.createServer((req, res) => {
 server.on('error', () => { writeBoard(); process.exit(0); }); // 이미 켜져 있음
 server.listen(PORT, '127.0.0.1', () => {
   try { weekplan.startup(); } catch (e) { console.error('주간 계획표', e.message); }
+  // 업데이트로 받은 분도 바탕화면 'SNS 현황판' 아이콘이 생기게 (한 번만)
+  const mark = path.join(__dirname, '.desktop-icon');
+  if (process.platform === 'win32' && !fs.existsSync(mark)) { try { require('./setup').winShortcut(); fs.writeFileSync(mark, new Date().toISOString()); } catch (e) { console.error('아이콘', e.message); } }
   writeBoard();
 });
 setInterval(() => {

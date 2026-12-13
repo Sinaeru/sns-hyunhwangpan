@@ -6,3 +6,6 @@ accounts/*.json
 *.log
 예약작업/next_day_log_*.txt
 백업/
+
+.desktop-icon
+현황판열기_오류.txt
