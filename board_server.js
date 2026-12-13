@@ -42,7 +42,7 @@ const server = http.createServer((req, res) => {
 <p><code style="background:#f2f2f2;padding:6px 10px;display:inline-block">${esc(file)}</code></p>
 <p>위 경로를 복사해 브라우저 주소창에 붙여 넣거나, 폴더에서 배포현황.html을 더블클릭하세요.<br>(주소: ${esc(url)})</p></body>`);
   }
-  if (req.method !== 'POST' || !['/mark', '/plan', '/weekplan', '/refresh', '/import', '/sites', '/make', '/mailignore', '/channels'].includes(req.url)) { res.writeHead(404, cors); return res.end(); }
+  if (req.method !== 'POST' || !['/mark', '/plan', '/weekplan', '/refresh', '/import', '/sites', '/make', '/mailignore', '/channels', '/version', '/update'].includes(req.url)) { res.writeHead(404, cors); return res.end(); }
   let body = '';
   const limit = req.url === '/weekplan' ? 500000 : 20000;
   req.setEncoding('utf8');
@@ -67,6 +67,17 @@ const server = http.createServer((req, res) => {
         writeBoard();
         reply({ ok: true });
       } catch (e) { res.writeHead(400, cors); res.end(e.message); }
+      return;
+    }
+    if (req.url === '/version') {
+      require('./lib/update').status().then(v => { res.writeHead(200, { ...cors, 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(v)); });
+      return;
+    }
+    if (req.url === '/update') {
+      if (req.headers.origin && req.headers.origin !== 'null') { res.writeHead(400, cors); return res.end('현황판 파일에서 눌러 주세요.'); }
+      const up = require('./lib/update');
+      up.runUpdate().then(v => { res.writeHead(200, cors); res.end('ok ' + v); server.close(); up.restartServer(); })
+        .catch(e => { res.writeHead(500, cors); res.end(String(e.message)); });
       return;
     }
     if (req.url === '/channels') {
