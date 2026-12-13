@@ -41,7 +41,7 @@ const mac = process.platform === 'darwin';
     for (const n of names) cfg.loadAccount(n);
     ok('계정 설정', names.join(', '));
     const empty = names.filter(n => !Object.values(cfg.loadAccount(n).profiles || {}).some(v => String(v).trim()));
-    if (empty.length) warn('내 채널 주소', empty.join(', ') + ': 주소가 비어 있어요. "계정 설정에 내 채널 주소 넣어 줘"');
+    if (empty.length) warn('내 채널 주소', empty.join(', ') + ': 주소가 비어 있어요. 현황판 왼쪽 메뉴 ⚙️ 내 채널에서 넣으세요');
   } catch (e) { bad('계정 설정', e.message); }
 
   // 5. 데이터 폴더와 현황판 파일
