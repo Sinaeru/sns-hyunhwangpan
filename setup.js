@@ -78,15 +78,10 @@ function saveMake(input) {
   try { schedule(make); }
   catch (e) { write(original); throw e; }
 }
-module.exports = { schedule, saveMake, WIN_STARTUP };
-if (require.main !== module) return;
-if (!fs.existsSync(config)) {
-  fs.copyFileSync(path.join(__dirname, 'config.example.json'), config, fs.constants.COPYFILE_EXCL);
-}
-const { DATA, categories, getMake } = require('./lib/config');
+function ensureRecipes(categories) {
 const recipes = path.join(__dirname, '제작법');
 fs.mkdirSync(recipes, { recursive: true });
-for (const cat of categories) {
+  for (const cat of categories) {
   if (!cat || /[\\/:*?"<>|]/.test(cat)) throw Error('제작법 파일명 확인: ' + cat);
   const file = path.join(recipes, cat + '.md');
   if (!fs.existsSync(file)) fs.writeFileSync(file, `## 만들 것 (예: 블로그 글 + 인스타 캐러셀 6장)
@@ -99,6 +94,14 @@ for (const cat of categories) {
 ## 모음집 페이지 (클로드 앱 링크, 없으면 비워 두기)
 `, { flag: 'wx' });
 }
+}
+module.exports = { schedule, saveMake, WIN_STARTUP, ensureRecipes };
+if (require.main !== module) return;
+if (!fs.existsSync(config)) {
+  fs.copyFileSync(path.join(__dirname, 'config.example.json'), config, fs.constants.COPYFILE_EXCL);
+}
+const { DATA, categories, getMake } = require('./lib/config');
+ensureRecipes(categories);
 for (const name of ['배포', '원본', '음원', '클립 해시태그', '주고받기']) {
   fs.mkdirSync(path.join(DATA, name), { recursive: true });
 }
