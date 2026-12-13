@@ -50,7 +50,7 @@ const server = http.createServer((req, res) => {
       .catch(e => { res.writeHead(400, cors); res.end(String(e.message)); });
     return;
   }
-  if (req.method !== 'POST' || !['/mark', '/plan', '/weekplan', '/refresh', '/import', '/sites', '/make', '/mailignore', '/channels', '/version', '/update', '/topics', '/bundle'].includes(req.url)) { res.writeHead(404, cors); return res.end(); }
+  if (req.method !== 'POST' || !['/mark', '/plan', '/weekplan', '/refresh', '/import', '/sites', '/make', '/mailignore', '/channels', '/version', '/update', '/topics', '/bundle', '/works'].includes(req.url)) { res.writeHead(404, cors); return res.end(); }
   let body = '';
   const limit = req.url === '/weekplan' ? 500000 : 20000;
   req.setEncoding('utf8');
@@ -83,6 +83,14 @@ const server = http.createServer((req, res) => {
       Promise.resolve().then(() => require('./lib/videobundle').make(input))
         .then(name => { writeBoard(); res.writeHead(200, cors); res.end(name); })
         .catch(e => { res.writeHead(400, cors); res.end(String(e.message)); });
+      return;
+    }
+    if (req.url === '/works') { // 클로드코드가 보낸 클로드 앱 작업물 → 작업물목록.json
+      if (req.headers.origin && req.headers.origin !== 'null') { res.writeHead(400, cors); return res.end('bad origin'); }
+      try {
+        const r = require('./lib/workimport').addWorks(JSON.parse(body).items);
+        writeBoard(); res.writeHead(200, { ...cors, 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(r));
+      } catch (e) { res.writeHead(400, cors); res.end(String(e.message)); }
       return;
     }
     if (req.url === '/topics') {
