@@ -31,6 +31,17 @@ async function refresh() {
 const server = http.createServer((req, res) => {
   const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Private-Network': 'true', 'Access-Control-Allow-Headers': '*' };
   if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }
+  if (req.method === 'GET' && req.url === '/') {
+    // 주소창에 서버 주소를 직접 친 경우: 현황판 파일 위치를 안내 (사진이 보이려면 파일로 열어야 함)
+    const file = path.join(DATA, '배포현황.html');
+    const url = 'file:///' + file.replace(/\\/g, '/').replace(/^\/+/, '');
+    const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    return res.end(`<!DOCTYPE html><meta charset="utf-8"><title>현황판 서버</title><body style="font-family:sans-serif;padding:40px;line-height:1.7">
+<h2>현황판 서버는 켜져 있어요 ✅</h2><p>현황판은 이 주소가 아니라 아래 <b>파일</b>로 열어요.</p>
+<p><code style="background:#f2f2f2;padding:6px 10px;display:inline-block">${esc(file)}</code></p>
+<p>위 경로를 복사해 브라우저 주소창에 붙여 넣거나, 폴더에서 배포현황.html을 더블클릭하세요.<br>(주소: ${esc(url)})</p></body>`);
+  }
   if (req.method !== 'POST' || !['/mark', '/plan', '/weekplan', '/refresh', '/import', '/sites', '/make', '/mailignore'].includes(req.url)) { res.writeHead(404, cors); return res.end(); }
   let body = '';
   const limit = req.url === '/weekplan' ? 500000 : 20000;
