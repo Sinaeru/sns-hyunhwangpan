@@ -5,3 +5,4 @@ accounts/*.json
 !accounts/*.example
 *.log
 예약작업/next_day_log_*.txt
+백업/
