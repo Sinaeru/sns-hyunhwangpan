@@ -52,7 +52,7 @@ const mac = process.platform === 'darwin';
   }
 
   // 6. 현황판 서버
-  const PORT = 5181;
+  const PORT = require('./lib/config').port;
   const alive = await new Promise(res => {
     const req = http.get({ host: '127.0.0.1', port: PORT, path: '/', timeout: 3000 }, r => { r.resume(); res(true); });
     req.on('error', () => res(false)); req.on('timeout', () => { req.destroy(); res(false); });

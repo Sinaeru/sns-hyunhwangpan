@@ -11,5 +11,5 @@
 6. 연결 전 대상 조건을 다시 확인한다. 프로그램 폴더에서 실제 값을 대입하여 다음 명령을 실행한다.
 node "{{ROOT}}/make.js" --account "<계획 account>" --slug "<계획 id>" --caption "{{DATA}}/원본/<계획 id>/caption.txt" --from "{{DATA}}/원본/<계획 id>"
 영상은 --from 대신 --video "{{DATA}}/원본/<계획 id>/video.mp4"를 사용한다. --reserve 금지. 성공 시 출력된 배포 묶음 폴더의 마지막 이름만 bundle로 쓴다.
-7. POST http://127.0.0.1:5181/plan 에 UTF-8 JSON {"action":"nextDay","id":"<계획 id>","item":{"bundle":"<묶음 폴더명>"}}을 보내 해당 계획만 연결한다. 성공 응답과 status '제작중', bundle을 확인한다. 실패해도 직접 JSON을 수정하거나 다른 방식으로 강제 저장하지 않는다.
+7. POST http://127.0.0.1:{{PORT}}/plan 에 UTF-8 JSON {"action":"nextDay","id":"<계획 id>","item":{"bundle":"<묶음 폴더명>"}}을 보내 해당 계획만 연결한다. 성공 응답과 status '제작중', bundle을 확인한다. 실패해도 직접 JSON을 수정하거나 다른 방식으로 강제 저장하지 않는다.
 8. 대상이 없어도 {{DATA}}/예약작업_결과_<날짜>.txt에 실행일(오늘)을 날짜로 넣어 결과 요약을 저장한다. 대상 날짜, 건수, 계획별 id·제목·페이지 링크·묶음명·성공 여부와 건너뛴 사유를 남긴다.

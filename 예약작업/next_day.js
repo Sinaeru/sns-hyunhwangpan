@@ -11,7 +11,7 @@ const { findClaude } = require('../lib/ai');
 try {
   if (!getMake().on) { note('자동 제작 꺼짐'); return; }
   const prompt = fs.readFileSync(path.join(__dirname, 'next_day_prompt.txt'), 'utf8')
-    .replace(/{{(DATA|ROOT)}}/g, (_, key) => ({ DATA, ROOT })[key]);
+    .replace(/{{(DATA|ROOT|PORT)}}/g, (_, key) => ({ DATA, ROOT, PORT: require('../lib/config').port })[key]);
   const file = findClaude();
   note('시작 ' + file);
   const options = { cwd: ROOT, windowsHide: true, stdio: ['pipe', log, log] };

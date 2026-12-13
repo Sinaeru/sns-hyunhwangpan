@@ -36,7 +36,7 @@ function macServer() {
 }
 
 // 윈도우: 로그인할 때 현황판 서버 자동 시작 — 시작프로그램 폴더 방식(관리자 권한 필요 없음)
-const WIN_STARTUP = path.join(process.env.APPDATA || '', 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'SNS 현황판 서버.vbs');
+const WIN_STARTUP = path.join(process.env.APPDATA || '', 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'SNS 현황판 서버' + (require('./lib/config').instance ? ' (' + require('./lib/config').instance + ')' : '') + '.vbs');
 function winServer() {
   const target = path.join(__dirname, 'board_hidden.vbs');
   // VBS는 한글 경로 때문에 UTF-16(BOM)으로 저장해야 한다
@@ -48,12 +48,12 @@ function winServer() {
 // 윈도우: 바탕화면 'SNS 현황판' 아이콘 (누르면 서버 켜기 + 현황판 열기). 바탕화면이 OneDrive여도 실제 바탕화면에 만든다.
 function winShortcut() {
   const vbs = path.join(__dirname, 'open_board.vbs');
-  const ps = `$d=[Environment]::GetFolderPath('Desktop'); $s=(New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $d 'SNS 현황판.lnk'));` +
+  const ps = `$d=[Environment]::GetFolderPath('Desktop'); $s=(New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $d $env:SNS_LNK));` +
     `$s.TargetPath=Join-Path $env:WINDIR 'System32\\wscript.exe'; $s.Arguments='"' + $env:SNS_VBS + '"'; $s.WorkingDirectory=$env:SNS_DIR;` +
     `$s.IconLocation=$env:SNS_ICON; $s.Description='SNS 현황판 열기'; $s.Save(); $d`;
   const { CHROME } = require('./lib/browser');
   const r = spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', ps], { windowsHide: true, encoding: 'utf8',
-    env: { ...process.env, SNS_VBS: vbs, SNS_DIR: __dirname, SNS_ICON: CHROME && fs.existsSync(CHROME) ? CHROME + ',0' : 'shell32.dll,13' } });
+    env: { ...process.env, SNS_LNK: 'SNS 현황판' + (require('./lib/config').instance ? ' (' + require('./lib/config').instance + ')' : '') + '.lnk', SNS_VBS: vbs, SNS_DIR: __dirname, SNS_ICON: CHROME && fs.existsSync(CHROME) ? CHROME + ',0' : 'shell32.dll,13' } });
   if (r.status !== 0) console.error('바탕화면 아이콘을 만들지 못했어요:', String(r.stderr || '').trim());
 }
 
@@ -63,7 +63,8 @@ function schedule({ on, time }) {
     return macAgent('com.sns-hyunhwangpan.nextday', [process.execPath, path.join(__dirname, '예약작업', 'next_day.js')],
       `<key>StartCalendarInterval</key><dict><key>Hour</key><integer>${h}</integer><key>Minute</key><integer>${m}</integer></dict>`, on);
   }
-  const name = '콘텐츠 전날 제작';
+  const inst = require('./lib/config').instance;
+  const name = '콘텐츠 전날 제작' + (inst ? ' (' + inst + ')' : ''); // 테스트 설치가 진짜 예약 작업을 덮어쓰지 않게
   const run = (...args) => spawnSync('schtasks.exe', args, { windowsHide: true });
   const command = '"' + process.execPath + '" "' + path.join(__dirname, '예약작업', 'next_day.js') + '"';
   if (!on) {
