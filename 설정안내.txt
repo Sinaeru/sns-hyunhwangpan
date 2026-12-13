@@ -1,0 +1,33 @@
+설치와 설정
+
+Node.js와 Chrome을 설치한 뒤 프로그램 폴더에서 npm install을 실행하세요.
+accounts/예시계정.json.example을 복사해 accounts/내계정.json으로 저장하고 name도 내계정으로 바꾸세요.
+데이터 위치를 미리 지정하려면 config.example.json을 config.json으로 복사해 수정하세요.
+node setup.js 또는 npm run setup을 실행하면 현황판 경로가 표시됩니다.
+편집과 예약 기능을 사용하려면 node board_server.js를 실행해 두세요. 설정을 변경한 뒤에는 서버를 다시 시작하세요.
+
+config.json
+- dataDir은 데이터 폴더입니다. 상대 경로는 프로그램 폴더 기준입니다. 빈 값이면 OneDrive의 한국어 또는 영문 바탕화면을 먼저 찾고, 없으면 사용자 Desktop 아래에 자동화 시스템 폴더를 만듭니다.
+- categories는 현황판과 주간 계획에 쓸 카테고리 이름 배열입니다.
+- weekplan.draftDay는 초안 작성 요일입니다. 일요일 0부터 토요일 6까지이며 기본값은 금요일 5입니다.
+- weekplan.draftHour는 한국 시간 0~23시이며 기본값은 20입니다.
+- weekplan.perDay는 카테고리별 하루 초안 수입니다. {"리뷰": 2, "일상": 0}이면 리뷰는 2건, 일상은 제외하고 나머지는 1건씩 만듭니다. 기본 게시처는 블로그입니다.
+- 기존 주간계획설정.json의 draftDay, draftTime, perDay 배열은 우선 적용됩니다. 새 설정을 쓰려면 이 파일을 빈 객체 {}로 유지하세요.
+- 주제 제안, 클립 캡처 판독·분류·추천 태그 선택, 협업 가격 조사에는 Claude Code가 필요합니다. claude를 실행해 로그인하세요. 실패 시 기존 작업물은 유지되며 최근 1시간 이내의 마지막 오류가 현황판에 표시됩니다.
+
+계정 JSON
+- name은 확장자를 뺀 파일명이며 Chrome 프로필 폴더명으로도 사용합니다. 기본 계정은 파일명 정렬 순서상 첫 계정입니다. 협업 가져오기도 이 계정을 사용합니다.
+- port는 계정별 Chrome 연결 포트입니다. 9301부터 계정마다 다른 번호를 쓰세요.
+- platforms는 자동배포할 플랫폼 이름 배열입니다. instagram, naverclip, tiktok, youtube 중 선택하세요.
+- maxHashtags는 캡션의 최대 해시태그 수입니다.
+- profiles에는 instagram 사용자명, naverblog 블로그 ID, naverclip 프로필 ID, tiktok 사용자명, youtube 핸들 또는 channel/채널ID를 입력하세요. 사용자명과 핸들은 @를 빼고, 쓰지 않는 항목은 빈 문자열로 두세요.
+- brandconnectId는 선택 항목입니다. 브랜드커넥트 캠페인 주소의 계정 번호를 name과 같은 단계에 입력하면 가져오기에 포함됩니다.
+- autopost.json의 모든 값은 기본적으로 false입니다. 클립 분류는 --cat1과 --cat2로 지정하거나 클립 카테고리.json에 1차 이름별 2차 이름 배열을 작성해 클로드 선택에 사용하세요.
+
+전날 자동 제작
+- config.json의 "make": { "on": false, "time": "04:00" }은 기본 꺼짐입니다. true로 켜면 매일 PC 현지 시간(24시간제 HH:mm)에 실행합니다.
+- node setup.js를 실행한 뒤 프로그램 폴더의 제작법/<카테고리>.md에 제작 방법과 선택 사항인 클로드 앱 모음집 링크를 적으세요. 기존 파일은 유지됩니다.
+- 현황판 서버를 다시 시작하고 주간 계획표의 [설정]에서 켜기와 시간을 저장하세요. Windows 작업 스케줄러의 '콘텐츠 전날 제작'이 등록·갱신되며 끄면 삭제됩니다. 설정 파일을 직접 수정했다면 node setup.js를 다시 실행하세요.
+- 실행 시 PC를 켜고 로그인한 상태로 현황판 서버(5181)를 실행해 두세요. Claude Code 로그인과 --permission-mode auto 사용, 클로드 앱 페이지 작성 권한이 필요합니다.
+- 승인된 내일 기획물 중 묶음이 없고 예약·완료 전인 것만 제작합니다. 클로드 앱에 페이지를 만들고 묶음을 연결해 제작중으로 둡니다. 외부 채널에 게시하지 않습니다.
+- 실행일 기준 데이터 폴더의 예약작업_결과_YYYY-MM-DD.txt와 프로그램 폴더의 예약작업/next_day_log_YYYY-MM-DD.txt를 확인하세요.

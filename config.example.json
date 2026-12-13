@@ -1,0 +1,49 @@
+{
+  "dataDir": "",
+  "make": { "on": false, "time": "04:00" },
+  "categories": [
+    "정보글",
+    "리뷰",
+    "일상"
+  ],
+  "weekplan": {
+    "draftDay": 5,
+    "draftHour": 20,
+    "perDay": {}
+  },
+  "collab": {
+    "sites": [
+      {
+        "name": "레뷰",
+        "on": false
+      },
+      {
+        "name": "리뷰노트",
+        "on": false
+      },
+      {
+        "name": "브랜드커넥트",
+        "on": false
+      }
+    ],
+    "mail": {
+      "on": false,
+      "keywords": [
+        "협찬",
+        "체험단",
+        "제안",
+        "캠페인",
+        "협업",
+        "원고",
+        "리뷰",
+        "가이드",
+        "광고",
+        "인플루언서",
+        "서포터즈",
+        "공구",
+        "공동구매",
+        "기자단"
+      ]
+    }
+  }
+}

@@ -1,0 +1,7 @@
+node_modules/
+profiles/
+config.json
+accounts/*.json
+!accounts/*.example
+*.log
+예약작업/next_day_log_*.txt

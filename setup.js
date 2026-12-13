@@ -1,0 +1,73 @@
+const fs = require('fs');
+const path = require('path');
+const config = path.join(__dirname, 'config.json');
+const { spawnSync } = require('child_process');
+
+function schedule({ on, time }) {
+  const name = '콘텐츠 전날 제작';
+  const run = (...args) => spawnSync('schtasks.exe', args, { windowsHide: true });
+  const command = '"' + process.execPath + '" "' + path.join(__dirname, '예약작업', 'next_day.js') + '"';
+  if (!on) {
+    const check = run('/Query', '/TN', name);
+    if (check.error) throw check.error;
+    if (check.status !== 0) return;
+  }
+  const result = on
+    ? run('/Create', '/TN', name, '/SC', 'DAILY', '/ST', time, '/TR', command, '/F')
+    : run('/Delete', '/TN', name, '/F');
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw Error('Windows 작업 스케줄러 권한과 실행 경로를 확인하세요.');
+}
+
+function saveMake(input) {
+  const make = require('./lib/config').validateMake(input);
+  const original = fs.readFileSync(config, 'utf8');
+  const current = JSON.parse(original.replace(/^\uFEFF/, ''));
+  const write = content => {
+    fs.writeFileSync(config + '.tmp', content);
+    fs.renameSync(config + '.tmp', config);
+  };
+  write(JSON.stringify({ ...current, make }, null, 2) + '\n');
+  try { schedule(make); }
+  catch (e) { write(original); throw e; }
+}
+module.exports = { schedule, saveMake };
+if (require.main !== module) return;
+if (!fs.existsSync(config)) {
+  fs.copyFileSync(path.join(__dirname, 'config.example.json'), config, fs.constants.COPYFILE_EXCL);
+}
+const { DATA, categories, getMake } = require('./lib/config');
+const recipes = path.join(__dirname, '제작법');
+fs.mkdirSync(recipes, { recursive: true });
+for (const cat of categories) {
+  if (!cat || /[\\/:*?"<>|]/.test(cat)) throw Error('제작법 파일명 확인: ' + cat);
+  const file = path.join(recipes, cat + '.md');
+  if (!fs.existsSync(file)) fs.writeFileSync(file, `## 만들 것 (예: 블로그 글 + 인스타 캐러셀 6장)
+
+## 글 쓰는 방식
+
+## 이미지 방식
+카드형 캐러셀: 1080x1350, 배경색·글꼴·레이아웃을 여기에 적어 두면 매번 같은 디자인으로 만듦
+
+## 모음집 페이지 (클로드 앱 링크, 없으면 비워 두기)
+`, { flag: 'wx' });
+}
+for (const name of ['배포', '원본', '음원', '클립 해시태그', '주고받기']) {
+  fs.mkdirSync(path.join(DATA, name), { recursive: true });
+}
+const initial = {
+  콘텐츠계획: [],
+  작업물목록: {},
+  작업물완료: { ids: [] },
+  주간계획표: { weeks: {} },
+  주간계획설정: {},
+  협업메일후보: { ignored: [], mails: [] },
+  '클립 카테고리': {},
+};
+for (const [name, value] of Object.entries(initial)) {
+  const file = path.join(DATA, name + '.json');
+  if (!fs.existsSync(file)) fs.writeFileSync(file, JSON.stringify(value, null, 2), { flag: 'wx' });
+}
+require('./lib/board').writeBoard();
+schedule(getMake());
+console.log(path.join(DATA, '배포현황.html'));
