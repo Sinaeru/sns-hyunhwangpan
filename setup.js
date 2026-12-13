@@ -35,6 +35,16 @@ function macServer() {
     '<key>RunAtLoad</key><true/><key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>', true);
 }
 
+// 윈도우: 로그인할 때 현황판 서버 자동 시작 — 시작프로그램 폴더 방식(관리자 권한 필요 없음)
+const WIN_STARTUP = path.join(process.env.APPDATA || '', 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'SNS 현황판 서버.vbs');
+function winServer() {
+  const target = path.join(__dirname, 'board_hidden.vbs');
+  // VBS는 한글 경로 때문에 UTF-16(BOM)으로 저장해야 한다
+  const body = 'CreateObject("WScript.Shell").Run "wscript.exe ""' + target + '""", 0, False\r\n';
+  fs.writeFileSync(WIN_STARTUP, '﻿' + body, 'utf16le');
+  spawnSync('wscript.exe', [target], { windowsHide: true }); // 지금 바로 켜기 (이미 켜져 있으면 그대로)
+}
+
 function schedule({ on, time }) {
   if (process.platform === 'darwin') {
     const [h, m] = time.split(':').map(Number);
@@ -68,7 +78,7 @@ function saveMake(input) {
   try { schedule(make); }
   catch (e) { write(original); throw e; }
 }
-module.exports = { schedule, saveMake };
+module.exports = { schedule, saveMake, WIN_STARTUP };
 if (require.main !== module) return;
 if (!fs.existsSync(config)) {
   fs.copyFileSync(path.join(__dirname, 'config.example.json'), config, fs.constants.COPYFILE_EXCL);
@@ -108,4 +118,5 @@ for (const [name, value] of Object.entries(initial)) {
 require('./lib/board').writeBoard();
 schedule(getMake());
 if (process.platform === 'darwin') macServer();
+if (process.platform === 'win32') winServer();
 console.log(path.join(DATA, '배포현황.html'));
