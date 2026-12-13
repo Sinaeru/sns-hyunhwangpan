@@ -21,7 +21,7 @@
 ## 3. 받기와 준비
 
 ```
-git clone <이 저장소 주소> "%USERPROFILE%\sns-hyunhwangpan"
+git clone https://github.com/Sinaeru/sns-hyunhwangpan.git "%USERPROFILE%\sns-hyunhwangpan"
 cd "%USERPROFILE%\sns-hyunhwangpan"
 npm install
 copy accounts\예시계정.json.example accounts\내계정.json
