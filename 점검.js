@@ -79,6 +79,14 @@ const mac = process.platform === 'darwin';
   const claude = findClaude();
   const cv = claude && (fs.existsSync(claude) || claude === 'claude') ? has(claude) : null;
   cv ? ok('클로드코드', cv) : bad('클로드코드', '찾지 못했어요. 주제 제안·전날 자동 제작이 안 돼요.');
+  // 9-1. Claude Docs 연결: 자동 제작·지금 만들기로 만든 글이 클로드 앱에 문서로 보이려면 필요
+  if (cv) {
+    const shell = /\.(cmd|bat)$/i.test(claude);
+    const r = spawnSync(shell ? '"' + claude + '"' : claude, ['mcp', 'list'], { shell, windowsHide: true, encoding: 'utf8', timeout: 90000 });
+    const line = String((r.stdout || '') + (r.stderr || '')).split('\n').find(l => /Claude Docs/i.test(l)) || '';
+    /Connected|✓|√/.test(line) ? ok('Claude Docs 연결 (클로드 앱에 글 보이기)')
+      : bad('Claude Docs 연결 (클로드 앱에 글 보이기)', '클로드 앱 설정 → 커넥터에서 Claude Docs를 켜 주세요. 꺼져 있으면 만든 글이 클로드 앱에 안 보여요.');
+  }
 
   // 10. 선택: Git, ffmpeg
   const git = has('git');

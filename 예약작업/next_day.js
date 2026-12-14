@@ -4,14 +4,15 @@ const { spawnSync } = require('child_process');
 const { ROOT, DATA, getMake } = require('../lib/config');
 
 const day = new Date().toLocaleDateString('sv-SE');
-const log = fs.openSync(path.join(__dirname, 'next_day_log_' + day + '.txt'), 'a');
+const only = (i => i > 0 ? String(process.argv[i + 1] || '').replace(/[^\w-]/g, '') : '')(process.argv.indexOf('--id')); // [🤖 지금 만들기]
+const log = fs.openSync(path.join(__dirname, 'next_day_log_' + day + (only ? '_' + only : '') + '.txt'), 'a');
 function note(text) { fs.writeSync(log, '\n' + new Date().toISOString() + ' ' + text + '\n'); }
 
 const { findClaude } = require('../lib/ai');
 try {
-  if (!getMake().on) { note('자동 제작 꺼짐'); return; }
+  if (!only && !getMake().on) { note('자동 제작 꺼짐'); return; }
   const prompt = fs.readFileSync(path.join(__dirname, 'next_day_prompt.txt'), 'utf8')
-    .replace(/{{(DATA|ROOT|PORT)}}/g, (_, key) => ({ DATA, ROOT, PORT: require('../lib/config').port })[key]);
+    .replace(/{{(DATA|ROOT|PORT|ONLY)}}/g, (_, key) => ({ DATA, ROOT, PORT: require('../lib/config').port, ONLY: only ? fs.readFileSync(path.join(__dirname, 'make_now_prompt.txt'), 'utf8').split('<id>').join(only) : '' })[key]);
   const file = findClaude();
   note('시작 ' + file);
   const options = { cwd: ROOT, windowsHide: true, stdio: ['pipe', log, log] };

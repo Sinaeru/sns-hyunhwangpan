@@ -50,7 +50,15 @@ const server = http.createServer((req, res) => {
       .catch(e => { res.writeHead(400, cors); res.end(String(e.message)); });
     return;
   }
-  if (req.method !== 'POST' || !['/mark', '/plan', '/weekplan', '/refresh', '/import', '/sites', '/make', '/mailignore', '/channels', '/version', '/update', '/topics', '/bundle', '/works'].includes(req.url)) { res.writeHead(404, cors); return res.end(); }
+  if (req.method === 'POST' && req.url.startsWith('/plan-media?')) { // [콘텐츠 만들기] 사진·영상 받기 (본문 = 파일)
+    if (req.headers.origin && req.headers.origin !== 'null') { res.writeHead(400, cors); return res.end('현황판 파일에서 올려 주세요.'); }
+    const q = new URL(req.url, 'http://x').searchParams;
+    require('./lib/planmedia').receive(req, q.get('id'), q.get('name'), q.get('i'))
+      .then(file => { res.writeHead(200, cors); res.end(file); })
+      .catch(e => { res.writeHead(400, cors); res.end(String(e.message)); });
+    return;
+  }
+  if (req.method !== 'POST' || !['/mark', '/plan', '/weekplan', '/refresh', '/import', '/sites', '/make', '/mailignore', '/channels', '/account', '/make-now', '/plan-bundle', '/version', '/update', '/topics', '/bundle', '/works'].includes(req.url)) { res.writeHead(404, cors); return res.end(); }
   let body = '';
   const limit = req.url === '/weekplan' ? 500000 : 20000;
   req.setEncoding('utf8');
@@ -112,6 +120,35 @@ const server = http.createServer((req, res) => {
       const up = require('./lib/update');
       up.runUpdate().then(v => { res.writeHead(200, cors); res.end('ok ' + v); server.close(); up.restartServer(); })
         .catch(e => { res.writeHead(500, cors); res.end(String(e.message)); });
+      return;
+    }
+    if (req.url === '/plan-bundle') { // [콘텐츠 만들기] 넣은 사진·영상 + 캡션 → 콘텐츠 묶음 → 계획에 연결
+      if (req.headers.origin && req.headers.origin !== 'null') { res.writeHead(400, cors); return res.end('현황판 파일에서 만들어 주세요.'); }
+      Promise.resolve().then(() => require('./lib/planmedia').make(JSON.parse(body)))
+        .then(name => { writeBoard(); res.writeHead(200, cors); res.end(name); })
+        .catch(e => { res.writeHead(400, cors); res.end(String(e.message)); });
+      return;
+    }
+    if (req.url === '/make-now') {
+      try {
+        if (req.headers.origin && req.headers.origin !== 'null') throw Error('현황판 파일에서 눌러 주세요.');
+        require('./lib/makenow').start(String(JSON.parse(body).id || ''), writeBoard);
+        writeBoard();
+        res.writeHead(200, cors); res.end('ok');
+      } catch (e) { res.writeHead(400, cors); res.end(e.message); }
+      return;
+    }
+    if (req.url === '/account') {
+      try {
+        if (req.headers.origin && req.headers.origin !== 'null') throw Error('현황판 파일에서 설정하세요.');
+        const { action, from, name } = JSON.parse(body);
+        const cfg = require('./lib/config');
+        const done = action === 'rename' ? cfg.renameAccount(from, name) : action === 'add' ? cfg.addAccount(name) : null;
+        if (!done) throw Error('알 수 없는 요청이에요.');
+        writeBoard();
+        res.writeHead(200, cors); res.end(done);
+        server.close(); require('./lib/update').restartServer(); // 계정 목록은 서버를 다시 켜야 반영
+      } catch (e) { res.writeHead(400, cors); res.end(e.message); }
       return;
     }
     if (req.url === '/channels') {
