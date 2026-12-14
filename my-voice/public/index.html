@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>내 목소리 TTS</title>
+<style>
+:root { --bg:#0f1115; --panel:#171a21; --panel2:#1e222b; --line:#2a2f3a; --text:#e8eaf0; --muted:#8b93a5; --accent:#8b5cf6; --accent2:#a78bfa; --rec:#ef4444; --ok:#34d399; --warn:#fbbf24; }
+* { box-sizing:border-box; }
+html,body { margin:0; height:100%; background:var(--bg); color:var(--text); font:14px/1.5 "Malgun Gothic","Noto Sans KR",system-ui,sans-serif; }
+button,input,select,textarea { font:inherit; color:inherit; }
+button { background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:7px 12px; cursor:pointer; white-space:nowrap; }
+button:hover { background:#262b36; border-color:#444b5a; }
+button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:700; }
+button.primary:hover { background:var(--accent2); }
+button.mini { padding:2px 8px; font-size:12px; border-radius:6px; }
+button:disabled { opacity:.45; cursor:default; }
+input,textarea,select { background:#0c0e12; border:1px solid var(--line); border-radius:7px; padding:6px 8px; }
+textarea { width:100%; resize:vertical; }
+input[type=range] { width:100%; accent-color:var(--accent); padding:0; }
+.top { height:54px; display:flex; align-items:center; gap:14px; padding:0 18px; background:var(--panel); border-bottom:1px solid var(--line); }
+.brand { font-weight:900; font-size:16px; }
+.tabs { display:flex; gap:6px; }
+.tabs button.on { border-color:var(--accent); color:var(--accent2); }
+.engine { margin-left:auto; font-size:13px; color:var(--muted); }
+.dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px; background:var(--warn); }
+.dot.ready { background:var(--ok); } .dot.stopped { background:var(--rec); }
+.page { display:none; height:calc(100vh - 54px); }
+.page.on { display:grid; }
+.muted { color:var(--muted); } .hint { color:var(--muted); font-size:12.5px; }
+.ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--rec); }
+/* 녹음 */
+#pRec { grid-template-columns: 1fr 430px; }
+.stage { padding:28px 36px; display:flex; flex-direction:column; gap:16px; overflow:auto; }
+.counter { color:var(--muted); font-size:14px; }
+.sentence { font-size:34px; font-weight:800; line-height:1.4; min-height:110px; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:26px 30px; }
+.sentence.recording { border-color:var(--rec); box-shadow:0 0 0 2px #ef444455; }
+.meter { height:10px; background:#222733; border-radius:5px; overflow:hidden; }
+.meter div { height:100%; width:0; background:linear-gradient(90deg,var(--ok),var(--warn),var(--rec)); transition:width .05s; }
+.controls { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.bigrec { background:var(--rec); border-color:var(--rec); color:#fff; font-weight:800; font-size:16px; padding:12px 22px; border-radius:12px; }
+.bigrec.on { background:#7f1d1d; }
+.kbd { font-size:11px; border:1px solid #444b5a; border-radius:4px; padding:0 5px; margin-left:4px; color:#c9cede; }
+.box { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+.side { background:var(--panel); border-left:1px solid var(--line); display:flex; flex-direction:column; min-height:0; }
+.side-head { padding:12px 14px; border-bottom:1px solid var(--line); }
+.list { overflow:auto; flex:1; padding:8px; }
+.row { display:flex; align-items:center; gap:6px; padding:6px 8px; border-radius:8px; cursor:pointer; }
+.row:hover { background:#1c2029; }
+.row.cur { background:#272241; }
+.row .n { width:24px; color:var(--muted); font-size:12px; text-align:right; }
+.row .t { flex:1; font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.row .d { font-size:12px; width:46px; text-align:right; }
+.star { background:none; border:0; padding:0 3px; font-size:16px; color:#555c6b; }
+.star.on { color:#fbbf24; }
+.aux { background:none; border:0; padding:0 3px; font-size:12px; color:#555c6b; }
+.aux.on { color:var(--accent2); }
+/* 만들기 */
+#pMake { grid-template-columns: 1fr 340px; }
+.make { padding:20px 26px; overflow:auto; display:flex; flex-direction:column; gap:12px; }
+.lines { display:flex; flex-direction:column; gap:6px; }
+.line { display:grid; grid-template-columns: 22px 28px 1fr 60px auto; gap:8px; align-items:center; background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:6px 10px; }
+.line input[type=text] { width:100%; }
+.line .st { font-size:12px; text-align:right; }
+.settings { background:var(--panel); border-left:1px solid var(--line); padding:16px; overflow:auto; }
+.settings label { display:block; margin:10px 0; }
+.settings .val { float:right; color:var(--muted); }
+.dict { display:grid; grid-template-columns: 1fr 1fr auto; gap:5px; margin:4px 0; }
+.dict input { width:100%; }
+.toast { position:fixed; bottom:22px; left:50%; transform:translateX(-50%); background:#2d3342; border:1px solid #444b5a; padding:9px 16px; border-radius:8px; display:none; z-index:9; }
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="brand">🎙 내 목소리 TTS</div>
+  <div class="tabs"><button data-p="pRec" class="on">① 녹음·참조 고르기</button><button data-p="pMake">② 음성 만들기</button><button data-p="pTrain">③ 학습·버전</button></div>
+  <label class="muted" style="display:flex;align-items:center;gap:6px">목소리 버전 <select id="profSel"></select></label>
+  <span id="trainBadge" class="hint"></span>
+  <div class="engine"><span class="dot" id="dot"></span><span id="engineLbl">엔진 준비 중…</span></div>
+</div>
+
+<!-- ① 녹음 -->
+<section class="page on" id="pRec">
+  <div class="stage">
+    <div class="counter" id="counter"></div>
+    <div class="sentence" id="sentence"></div>
+    <div class="meter"><div id="meter"></div></div>
+    <div class="controls">
+      <button class="bigrec" id="btnRec">● 녹음<span class="kbd">Space</span></button>
+      <button id="btnPlay">▶ 다시 듣기<span class="kbd">P</span></button>
+      <button id="btnPrev">← 이전</button><button id="btnNext">다음 →</button>
+      <button id="btnDel">녹음 지우기</button>
+      <span id="recInfo" class="muted"></span>
+    </div>
+    <div class="box">
+      <b>참조 목소리</b> <span id="refInfo" class="muted"></span>
+      <p class="hint" style="margin:6px 0 0">이 PC는 그래픽카드 학습 대신 <b>참조 목소리를 따라 하는 방식</b>이에요. 오른쪽 목록에서 가장 자연스럽게 녹음된 <b>3~10초</b> 문장에 ★를 눌러 주세요. ◆는 보조 참조예요. <b>★ 하나 + ◆ 2~5개</b>를 고르면 ★ 뒤에 ◆를 이어 붙여 7~9초짜리 긴 참조를 만들고, 남는 ◆ 3개까지 음색 참고용으로 써요. 음량은 자동으로 맞춰요.</p>
+      <div class="controls" style="margin-top:10px"><input id="testText" style="flex:1" value="오늘은 아이랑 같이 쿠키를 만들어 봤어요. 생각보다 너무 쉬워요!"><button class="primary" id="btnTest">내 목소리로 들어보기</button></div>
+    </div>
+    <div class="box hint">
+      <b style="color:var(--text)">녹음 요령</b> · 조용한 방에서, 마이크와 한 뼘 거리. · 영상 나레이션 말투 그대로, 또박또박. · 문장 앞뒤 무음은 자동으로 잘라요. ·
+      한 번 녹음한 문장도 Space로 다시 녹음하면 덮어써요. · 참조로는 1~3개만 잘 된 것이면 충분해요. 나머지는 나중에 학습용으로 모아 둘 수 있어요.
+    </div>
+  </div>
+  <aside class="side">
+    <div class="side-head"><b>문장</b> <span id="totals" class="muted"></span>
+      <div style="margin-top:6px"><button class="mini" id="btnEditList">문장 고치기·추가</button></div>
+      <div id="editBox" style="display:none;margin-top:8px"><textarea id="editArea" rows="10"></textarea><div class="controls" style="margin-top:6px"><button class="mini primary" id="btnSaveList">저장</button><button class="mini" id="btnCancelList">취소</button><span class="hint">한 줄에 한 문장</span></div></div>
+    </div>
+    <div class="list" id="recList"></div>
+  </aside>
+</section>
+
+<!-- ② 만들기 -->
+<section class="page" id="pMake">
+  <div class="make">
+    <textarea id="script" rows="6" placeholder="읽을 대본을 넣으세요. 한 줄이 파일 하나가 돼요."></textarea>
+    <div class="controls">
+      <label><input type="checkbox" id="splitSent"> 문장(. ! ?)마다도 나누기</label>
+      <button id="btnSplit">줄마다 나누기 →</button>
+      <button class="primary" id="btnMakeAll">전체 만들기</button>
+      <button id="btnSelAll">전체 선택</button>
+      <button id="btnExport">선택 저장 (폴더)</button>
+      <span id="makeInfo" class="muted"></span>
+    </div>
+    <p class="hint" style="margin:0">저장하면 <b>01_, 02_ …</b> 번호가 붙은 wav가 폴더로 열려요. 숏츠 편집기의 “목소리 파일 넣기”로 한 번에 넣으면 순서대로 들어가요.
+      숏츠 편집기 음성 목록에서 <b>“내 목소리”</b>를 고르면 파일 없이 바로 써도 돼요.</p>
+    <div class="lines" id="lines"></div>
+  </div>
+  <aside class="settings">
+    <h3 style="margin:0 0 6px">목소리 엔진</h3>
+    <select id="engineSel" style="width:100%">
+      <option value="qwen">Qwen — 자연스러운 흐름 (한 줄 15~25초)</option>
+    </select>
+    <p class="hint" id="engineHint" style="margin:4px 0 14px"></p>
+    <h3 style="margin:0 0 6px">다듬기</h3>
+    <label>속도 <span class="val" data-v="speed"></span><input type="range" data-s="speed" min="0.6" max="1.5" step="0.05"></label>
+    <label>높낮이(반음) <span class="val" data-v="pitch"></span><input type="range" data-s="pitch" min="-6" max="6" step="0.5"></label>
+    <label class="sovitsOnly">억양 풍부함 <span class="val" data-v="temperature"></span><input type="range" data-s="temperature" min="0.5" max="1.5" step="0.05"></label>
+    <p class="hint sovitsOnly" style="margin:-6px 0 0">높이면 감정·억양이 커지고, 낮추면 차분하고 안정적이에요. 끝음이 이상하면 낮춰 보세요.</p>
+    <label class="sovitsOnly">다양성(top_k) <span class="val" data-v="top_k"></span><input type="range" data-s="top_k" min="3" max="40" step="1"></label>
+    <label><input type="checkbox" data-s="normalize"> 음량 키우기 (음색 그대로 증폭)</label>
+    <label><input type="checkbox" data-s="denoise"> 잡음 제거</label>
+    <p class="hint" style="margin:-6px 0 0">잡음 제거는 목소리를 덜 닮게 만들어요(측정 0.85 → 0.77). 결과에 ‘쉬’ 소리가 클 때만 켜세요.</p>
+    <h3 style="margin:18px 0 4px">발음 사전</h3>
+    <p class="hint" style="margin:0 0 6px">영어 단어·숫자·브랜드명을 읽을 소리로 바꿔 넣어요. 예) GPT → 지피티</p>
+    <div id="dictRows"></div>
+    <button class="mini" id="btnDictAdd">+ 단어 추가</button>
+    <p class="hint">설정을 바꾸면 다음에 만드는 음성부터 적용돼요. 같은 문장도 ↻로 다시 만들면 매번 조금씩 달라져요.</p>
+  </aside>
+</section>
+
+<!-- ③ 학습·버전 -->
+<section class="page" id="pTrain">
+  <div class="make" style="max-width:900px">
+    <div class="box">
+      <b>목소리 버전</b>
+      <p class="hint" style="margin:6px 0 0">녹음을 새로 하고 싶으면 <b>새 버전</b>을 만드세요. 예전 버전의 녹음·학습 모델은 그대로 남아서, 대시보드와 숏츠 편집기에서 어느 버전을 쓸지 고를 수 있어요.</p>
+      <div class="controls" style="margin-top:10px"><input id="newProfName" placeholder="새 버전 이름 (비워 두면 ‘2차 녹음 (날짜)’)" style="flex:1"><button class="primary" id="btnNewProf">+ 새 버전 만들고 녹음하기</button></div>
+    </div>
+    <div id="profCards" class="lines"></div>
+    <div class="box" id="trainBox" style="display:none">
+      <b id="trainTitle"></b> <span id="trainElapsed" class="muted"></span>
+      <div class="meter" style="margin:10px 0"><div id="trainBar" style="background:var(--accent)"></div></div>
+      <div id="trainStep" class="hint"></div>
+      <pre id="trainLog" style="max-height:220px;overflow:auto;background:#0c0e12;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:11px;white-space:pre-wrap;margin:8px 0 0"></pre>
+      <div class="controls" style="margin-top:8px"><button id="btnStopTrain">학습 중지</button></div>
+    </div>
+    <div class="box hint">
+      <b style="color:var(--text)">학습이 하는 일</b> · 녹음한 문장들로 기본 모델을 내 목소리·내 말투에 맞게 다듬어요. 목소리 닮음과 한국어 발음이 함께 좋아지는 게 목적이에요.
+      · 그래픽카드 없이 CPU로 해서 오래 걸려요. 노트북은 전원에 연결해 두세요. · 학습이 끝나면 그 버전은 자동으로 학습 모델을 써요. ‘학습 모델 사용’을 끄면 학습 전 방식(따라 하기)과 비교해 들어볼 수 있어요.
+    </div>
+  </div>
+</section>
+
+<div class="toast" id="toast"></div>
+<audio id="player"></audio>
+
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = t => { t = Math.round(t || 0); return `${Math.floor(t / 60)}분 ${t % 60}초`; };
+let S = null, cur = 0, rec = null, lines = [];
+const player = $('#player');
+function toast(m) { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 3500); }
+async function api(path, opt = {}) { const r = await fetch(path, opt); const ct = r.headers.get('content-type') || ''; if (!r.ok) { const j = ct.includes('json') ? await r.json() : { error: await r.text() }; throw new Error(j.error || r.statusText); } return ct.includes('json') ? r.json() : r; }
+const post = (p, b) => api(p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
+
+// 탭
+$$('.tabs button').forEach(b => b.onclick = () => { $$('.tabs button').forEach(x => x.classList.toggle('on', x === b)); $$('.page').forEach(p => p.classList.toggle('on', p.id === b.dataset.p)); });
+
+// 상태
+async function load() { S = await api('/api/state'); renderRec(); renderSettings(); engineLbl(); renderProfiles(); }
+
+// ───── 버전·학습 ─────
+const fmtDate = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+function renderProfiles() {
+  const ids = Object.keys(S.profiles);
+  $('#profSel').innerHTML = ids.map(id => { const p = S.profiles[id]; return `<option value="${id}" ${id === S.active ? 'selected' : ''}>${esc(p.name)}${p.model && p.useModel ? ' · 학습됨' : ''}</option>`; }).join('');
+  const tr = S.training;
+  $('#profCards').innerHTML = ids.map(id => {
+    const p = S.profiles[id]; const busy = tr && !tr.done && tr.pid === id;
+    return `<div class="box" data-pid="${id}" style="${id === S.active ? 'border-color:var(--accent)' : ''}">
+      <div class="controls"><input data-pname value="${esc(p.name)}" style="flex:1;font-weight:700">${id === S.active ? '<span class="ok">● 지금 쓰는 버전</span>' : `<button data-act="use">이 버전 쓰기</button>`}</div>
+      <div class="hint" style="margin-top:6px">만든 날 ${fmtDate(p.created)} · 녹음 ${p.recCount}개 · 참조 ★ ${p.hasRef ? '<span class="ok">있음</span>' : '<span class="warn">없음</span>'}
+        · 학습 ${p.model ? `<span class="ok">완료 ${fmtDate(p.model.at)} (녹음 ${p.model.recCount}개)</span>` : busy ? '<span class="warn">진행 중…</span>' : '<span class="muted">안 함</span>'}</div>
+      <div class="controls" style="margin-top:8px">
+        <button class="primary" data-act="train" ${tr && !tr.done ? 'disabled' : ''}>${p.model ? '다시 학습' : '학습 시작'}</button>
+        ${p.model ? `<label><input type="checkbox" data-act="usemodel" ${p.useModel ? 'checked' : ''}> 학습 모델 사용</label>` : ''}
+      </div></div>`;
+  }).join('');
+  $('#trainBadge').textContent = tr && !tr.done ? `🧠 학습 중 ${tr.step}/${tr.total}` : '';
+  const box = $('#trainBox');
+  if (tr) {
+    box.style.display = 'block';
+    $('#trainTitle').textContent = `“${S.profiles[tr.pid]?.name}” ${tr.done ? (tr.error ? '학습 실패' : '학습 완료') : '학습 중'}`;
+    $('#trainBar').style.width = (tr.done && !tr.error ? 100 : Math.max(2, (tr.step - 1) / tr.total * 100)) + '%';
+    $('#trainStep').innerHTML = tr.error ? `<span class="bad">${esc(tr.error)}</span>` : `${tr.step}/${tr.total} 단계 · ${esc(tr.label)}${tr.epoch ? ` · 에폭 ${tr.epoch}` : ''}`;
+    $('#trainElapsed').textContent = `· ${Math.round((Date.now() - tr.started) / 60000)}분 지남`;
+    $('#btnStopTrain').style.display = tr.done ? 'none' : '';
+  } else box.style.display = 'none';
+}
+$('#profSel').onchange = async e => { await post('/api/profile/activate', { id: e.target.value }); lines = []; renderLines(); await load(); toast('목소리 버전을 바꿨어요'); };
+$('#btnNewProf').onclick = async () => {
+  const r = await post('/api/profile/new', { name: $('#newProfName').value.trim() }); $('#newProfName').value = ''; cur = 0; await load();
+  $$('.tabs button')[0].click(); toast(`새 버전 “${S.profiles[r.id].name}”을 만들었어요. 첫 문장부터 녹음하세요.`);
+};
+$('#profCards').addEventListener('click', async e => {
+  const card = e.target.closest('[data-pid]'); if (!card) return; const id = card.dataset.pid; const act = e.target.dataset.act;
+  if (act === 'use') { await post('/api/profile/activate', { id }); await load(); }
+  if (act === 'train') {
+    if (!confirm('학습을 시작할까요?\nCPU로 하기 때문에 오래 걸릴 수 있어요(진행 상황은 이 화면에 나와요). 노트북은 전원에 연결해 두세요.')) return;
+    try { await post('/api/train', { id }); toast('학습을 시작했어요'); } catch (err) { toast(err.message); }
+    await load();
+  }
+  if (act === 'usemodel') { await post('/api/profile/use-model', { id, use: e.target.checked }); await load(); }
+});
+$('#profCards').addEventListener('change', async e => { if (e.target.matches('[data-pname]')) { const id = e.target.closest('[data-pid]').dataset.pid; await post('/api/profile/rename', { id, name: e.target.value }); await load(); } });
+$('#btnStopTrain').onclick = async () => { if (confirm('학습을 중지할까요? 처음부터 다시 해야 해요.')) await post('/api/train/stop', {}); };
+setInterval(async () => {
+  if (!S || !(S.training && !S.training.done) && !$('#pTrain').classList.contains('on')) return;
+  try {
+    const s = await api('/api/state'); const was = S.training && !S.training.done; S.training = s.training; S.profiles = s.profiles; renderProfiles();
+    if ($('#pTrain').classList.contains('on') && s.training) { const l = await api('/api/train-log'); const pre = $('#trainLog'); pre.textContent = l.log.split(/\r/).join('\n').split('\n').filter(x => x.trim()).slice(-40).join('\n'); pre.scrollTop = pre.scrollHeight; }
+    if (was && s.training.done) toast(s.training.error ? '학습이 실패했어요' : '학습 완료! 이제 이 버전은 학습 모델로 말해요.');
+  } catch { }
+}, 3000);
+$('#engineSel').onchange = async e => { await post('/api/settings', { engine: e.target.value }); lines.forEach(l => { l.id = null; l.dur = null; l.st = ''; }); renderLines(); await load(); toast(e.target.value === 'qwen' ? 'Qwen으로 바꿨어요.' : e.target.value === 'cosy' ? 'CosyVoice로 바꿨어요.' : 'GPT-SoVITS로 바꿨어요.'); };
+function engineLbl() {
+  const st = S.engine; $('#dot').className = 'dot ' + st; const nm = S.engineName === 'qwen' ? 'Qwen' : S.engineName === 'cosy' ? 'CosyVoice' : 'GPT-SoVITS';
+  const hw = S.engineName === 'cosy' && S.engines.cosyDevice === 'xpu' ? '내장그래픽' : 'CPU';
+  $('#engineLbl').textContent = st === 'ready' ? `${nm} 준비됨 (${hw})` : st === 'starting' ? `${nm} 켜는 중… (1~2분)` : '엔진 꺼짐 — 창을 닫고 start.bat을 다시 실행해 주세요';
+}
+setInterval(async () => { try { const s = await api('/api/state'); if (s.engine !== S.engine || s.engineName !== S.engineName) { S.engine = s.engine; S.engineName = s.engineName; S.engines = s.engines; engineLbl(); } } catch { $('#dot').className = 'dot stopped'; $('#engineLbl').textContent = '서버 연결 끊김'; } }, 3000);
+
+// ───── 녹음 ─────
+const inRange = d => d >= 3 && d <= 10;
+function renderRec() {
+  const n = S.sentences.length; cur = Math.min(cur, n - 1);
+  const r = S.recs[cur];
+  $('#counter').textContent = `${cur + 1} / ${n}`;
+  $('#sentence').textContent = S.sentences[cur] || '';
+  $('#recInfo').innerHTML = r ? `녹음됨 ${r.dur.toFixed(1)}초 ${inRange(r.dur) ? '<span class="ok">· 참조로 쓰기 좋은 길이</span>' : '<span class="warn">· 참조는 3~10초만 돼요</span>'}${r.text !== S.sentences[cur] ? ' <span class="warn">· 문장이 바뀌었어요. 다시 녹음해 주세요</span>' : ''}` : '아직 녹음 안 함';
+  $('#btnPlay').disabled = !r; $('#btnDel').disabled = !r;
+  const recs = Object.values(S.recs); const total = recs.reduce((a, x) => a + x.dur, 0);
+  $('#totals').textContent = `· 녹음 ${recs.length}/${n}문장 · 총 ${fmt(total)}`;
+  const m = S.ref.main != null ? S.recs[S.ref.main] : null;
+  $('#refInfo').innerHTML = m ? `★ ${S.ref.main + 1}번 “${esc(m.text)}” (${m.dur.toFixed(1)}초)` + (S.ref.aux.length ? ` + 보조 ${S.ref.aux.length}개` : '') : '<span class="warn">아직 안 골랐어요</span>';
+  $('#recList').innerHTML = S.sentences.map((t, i) => {
+    const r = S.recs[i];
+    return `<div class="row ${i === cur ? 'cur' : ''}" data-i="${i}"><span class="n">${i + 1}</span><span class="t" title="${esc(t)}">${esc(t)}</span>
+      <span class="d ${r ? (inRange(r.dur) ? 'ok' : 'warn') : 'muted'}">${r ? r.dur.toFixed(1) + '초' : '–'}</span>
+      ${r ? `<button class="mini" data-play="${i}">▶</button><button class="star ${S.ref.main === i ? 'on' : ''}" data-star="${i}" title="참조 목소리로 쓰기">★</button><button class="aux ${S.ref.aux.includes(i) ? 'on' : ''}" data-aux="${i}" title="보조 참조">◆</button>` : ''}</div>`;
+  }).join('');
+}
+$('#recList').onclick = async e => {
+  const t = e.target;
+  if (t.dataset.play) { playUrl('/rec/' + S.recs[+t.dataset.play].file); return; }
+  if (t.dataset.star) { const i = +t.dataset.star; const d = S.recs[i].dur; if (!inRange(d)) return toast('참조 목소리는 3~10초 길이만 쓸 수 있어요'); S.ref.main = S.ref.main === i ? null : i; S.ref.aux = S.ref.aux.filter(x => x !== i); await post('/api/ref', S.ref); renderRec(); return; }
+  if (t.dataset.aux) { const i = +t.dataset.aux; if (!inRange(S.recs[i].dur)) return toast('보조 참조도 3~10초 길이만 돼요'); S.ref.aux = S.ref.aux.includes(i) ? S.ref.aux.filter(x => x !== i) : [...S.ref.aux, i].filter(x => x !== S.ref.main); await post('/api/ref', S.ref); renderRec(); return; }
+  const row = t.closest('.row'); if (row) { cur = +row.dataset.i; renderRec(); }
+};
+function playUrl(u) { player.src = u + (u.includes('?') ? '&' : '?') + 't=' + Date.now(); player.play(); }
+
+// 마이크
+let stream = null, actx = null, analyser = null, mr = null, chunks = [], recStart = 0;
+async function ensureMic() {
+  if (stream) return;
+  stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  actx = new AudioContext(); analyser = actx.createAnalyser(); analyser.fftSize = 1024; actx.createMediaStreamSource(stream).connect(analyser);
+  const buf = new Float32Array(analyser.fftSize);
+  (function meter() { analyser.getFloatTimeDomainData(buf); let pk = 0; for (const v of buf) pk = Math.max(pk, Math.abs(v)); $('#meter').style.width = Math.min(100, pk * 140) + '%'; if (rec) $('#recInfo').textContent = `● 녹음 중 ${((performance.now() - recStart) / 1000).toFixed(1)}초`; requestAnimationFrame(meter); })();
+}
+async function toggleRec() {
+  if (rec) { mr.stop(); return; }
+  try { await ensureMic(); } catch (e) { return toast('마이크를 쓸 수 없어요: ' + e.message); }
+  player.pause(); chunks = []; mr = new MediaRecorder(stream); rec = true; recStart = performance.now();
+  mr.ondataavailable = e => chunks.push(e.data);
+  mr.onstop = async () => {
+    rec = false; $('#btnRec').classList.remove('on'); $('#btnRec').innerHTML = '● 녹음<span class="kbd">Space</span>'; $('#sentence').classList.remove('recording');
+    const ab = await new Blob(chunks).arrayBuffer(); const audio = await actx.decodeAudioData(ab);
+    const trimmed = trimSilence(audio); let pk = 0; for (const v of trimmed.data) pk = Math.max(pk, Math.abs(v));
+    const pkDb = 20 * Math.log10(pk || 1e-6);
+    // 노트북 마이크는 소리가 아주 작게 들어와서 저장 전에 피크 -1dB까지 단순 증폭 (음색은 그대로)
+    if (pk > 0) { const gain = Math.min(30, 0.89 / pk); for (let k = 0; k < trimmed.data.length; k++) trimmed.data[k] *= gain; }
+    const wav = encodeWav(trimmed); const i = cur;
+    try {
+      S.recs[i] = await api('/api/record?i=' + i, { method: 'POST', body: wav }); S = await api('/api/state'); renderRec(); playUrl('/rec/' + S.recs[i].file);
+      if (pkDb < -30) toast('소리가 아주 작게 녹음됐어요. 마이크에 조금 더 가까이, 평소 영상 말하듯 또렷하게 다시 녹음해 보세요.');
+    }
+    catch (e) { toast('저장 실패: ' + e.message); }
+  };
+  mr.start(); $('#btnRec').classList.add('on'); $('#btnRec').innerHTML = '■ 정지<span class="kbd">Space</span>'; $('#sentence').classList.add('recording');
+}
+function trimSilence(audio) {
+  const d = audio.getChannelData(0), sr = audio.sampleRate, win = Math.round(sr * 0.02);
+  let peak = 0; for (const v of d) peak = Math.max(peak, Math.abs(v)); const th = Math.max(0.01, peak * 0.06);
+  const loud = i => { let m = 0; for (let k = i; k < Math.min(d.length, i + win); k++) m = Math.max(m, Math.abs(d[k])); return m > th; };
+  let s = 0; while (s < d.length && !loud(s)) s += win; let e = d.length - win; while (e > s && !loud(e)) e -= win;
+  s = Math.max(0, s - Math.round(sr * 0.15)); e = Math.min(d.length, e + win + Math.round(sr * 0.25));
+  return { data: d.slice(s, e), sr };
+}
+function encodeWav({ data, sr }) {
+  const b = new ArrayBuffer(44 + data.length * 2), v = new DataView(b); const w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + data.length * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, data.length * 2, true);
+  for (let i = 0; i < data.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, data[i])) * 0x7fff, true);
+  return new Blob([b], { type: 'audio/wav' });
+}
+$('#btnRec').onclick = toggleRec;
+$('#btnPlay').onclick = () => S.recs[cur] && playUrl('/rec/' + S.recs[cur].file);
+$('#btnPrev').onclick = () => { if (!rec && cur > 0) { cur--; renderRec(); } };
+$('#btnNext').onclick = () => { if (!rec && cur < S.sentences.length - 1) { cur++; renderRec(); } };
+$('#btnDel').onclick = async () => { await api('/api/record?i=' + cur, { method: 'DELETE' }); S = await api('/api/state'); renderRec(); };
+document.addEventListener('keydown', e => {
+  if (!$('#pRec').classList.contains('on') || ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+  if (e.code === 'Space') { e.preventDefault(); toggleRec(); }
+  else if (e.key === 'ArrowLeft') $('#btnPrev').click(); else if (e.key === 'ArrowRight') $('#btnNext').click();
+  else if (e.key.toLowerCase() === 'p') $('#btnPlay').click();
+});
+$('#btnEditList').onclick = () => { $('#editArea').value = S.sentences.join('\n'); $('#editBox').style.display = 'block'; };
+$('#btnCancelList').onclick = () => $('#editBox').style.display = 'none';
+$('#btnSaveList').onclick = async () => { const s = $('#editArea').value.split('\n').map(x => x.trim()).filter(Boolean); await post('/api/sentences', { sentences: s }); S.sentences = s; $('#editBox').style.display = 'none'; renderRec(); };
+$('#btnTest').onclick = async () => {
+  const b = $('#btnTest'); b.disabled = true; b.textContent = '만드는 중…';
+  try { const r = await post('/api/tts?format=json', { text: $('#testText').value }); playUrl('/out/' + r.id + '.wav'); }
+  catch (e) { toast(e.message); } finally { b.disabled = false; b.textContent = '내 목소리로 들어보기'; }
+};
+
+// ───── 만들기 ─────
+let lastSplit = null;
+function splitScript() {
+  let ls = $('#script').value.split('\n').map(x => x.trim()).filter(Boolean);
+  if ($('#splitSent').checked) ls = ls.flatMap(l => l.match(/[^.!?…]+(?:[.!?…]+["'”’)]*|$)/g).map(x => x.trim()).filter(Boolean));
+  // 이미 만든 줄은 그대로 살려 둠
+  const old = new Map(lines.filter(l => l.id).map(l => [l.text, l]));
+  lines = ls.map(text => old.get(text) || { text, id: null, dur: 0, st: '', sel: true });
+  lastSplit = $('#script').value + '|' + $('#splitSent').checked; renderLines();
+}
+// 대본이 나뉘어 있지 않거나 바뀌었으면 자동으로 나눔
+function ensureSplit() { if (!lines.length || lastSplit !== $('#script').value + '|' + $('#splitSent').checked) splitScript(); return lines.length > 0; }
+$('#btnSplit').onclick = splitScript;
+function renderLines() {
+  $('#lines').innerHTML = lines.map((l, i) => `<div class="line" data-i="${i}"><input type="checkbox" data-sel ${l.sel ? 'checked' : ''}><span class="muted">${String(i + 1).padStart(2, '0')}</span>
+    <input type="text" data-text value="${esc(l.text)}"><span class="st ${l.st === '실패' ? 'bad' : 'muted'}">${l.st || (l.dur ? l.dur.toFixed(1) + '초' : '')}</span>
+    <span><button class="mini" data-make>${l.id ? '↻' : '만들기'}</button> <button class="mini" data-play ${l.id ? '' : 'disabled'}>▶</button></span></div>`).join('');
+  const done = lines.filter(l => l.id).length; $('#makeInfo').textContent = lines.length ? `${done}/${lines.length}줄 완료` : '';
+}
+async function makeLine(i, fresh) {
+  const l = lines[i]; l.st = '만드는 중…'; renderLines();
+  try { const r = await post('/api/tts?format=json', { text: l.text, seed: fresh ? 'new' : undefined }); l.id = r.id; l.dur = r.dur; l.st = ''; }
+  catch (e) { l.st = '실패'; toast(e.message); }
+  renderLines(); return l;
+}
+$('#lines').addEventListener('click', async e => {
+  const row = e.target.closest('.line'); if (!row) return; const i = +row.dataset.i;
+  if (e.target.matches('[data-make]')) { const l = await makeLine(i, !!lines[i].id); if (l.id) playUrl('/out/' + l.id + '.wav'); }
+  if (e.target.matches('[data-play]')) playUrl('/out/' + lines[i].id + '.wav');
+});
+$('#lines').addEventListener('input', e => {
+  const row = e.target.closest('.line'); if (!row) return; const l = lines[+row.dataset.i];
+  if (e.target.matches('[data-text]')) { l.text = e.target.value; l.id = null; l.dur = 0; }
+  if (e.target.matches('[data-sel]')) l.sel = e.target.checked;
+});
+$('#btnMakeAll').onclick = async () => {
+  if (!ensureSplit()) return toast('위 칸에 읽을 대본을 먼저 넣어 주세요');
+  if (S.engine !== 'ready') return toast('목소리 엔진이 아직 준비 중이에요. 잠시 후 다시 눌러 주세요.');
+  const b = $('#btnMakeAll'); b.disabled = true; const todo = lines.map((l, i) => i).filter(i => !lines[i].id);
+  let k = 0, fail = 0;
+  for (const i of todo) { b.textContent = `만드는 중 ${++k}/${todo.length}…`; const l = await makeLine(i); if (!l.id) fail++; }
+  b.disabled = false; b.textContent = '전체 만들기';
+  toast(todo.length ? (fail ? `${todo.length - fail}줄 완료, ${fail}줄 실패` : `${todo.length}줄 모두 만들었어요`) : '이미 다 만들어져 있어요');
+};
+$('#script').addEventListener('input', () => { $('#makeInfo').textContent = '대본이 바뀌었어요. “전체 만들기”를 누르면 다시 나눠서 만들어요.'; });
+$('#btnSelAll').onclick = () => { const all = lines.every(l => l.sel); lines.forEach(l => l.sel = !all); renderLines(); };
+$('#btnExport').onclick = async () => {
+  const items = lines.filter(l => l.sel && l.id).map(l => ({ id: l.id, text: l.text }));
+  if (!items.length) return toast(lines.some(l => l.id) ? '저장할 줄에 체크해 주세요' : '먼저 “전체 만들기”로 음성을 만들어 주세요');
+  const r = await post('/api/export', { items }); toast(`${items.length}개 저장: ${r.dir}`);
+};
+
+// ───── 설정 ─────
+let setTimer = 0;
+function renderSettings() {
+  const s = S.settings;
+  $('#engineSel').value = S.engineName;
+  $('#engineSel').querySelector('[value=qwen]').disabled = S.engines.qwen === 'missing';
+  $$('.sovitsOnly').forEach(el => el.style.display = S.engineName !== 'sovits' ? 'none' : '');
+  $('#engineHint').textContent = S.engineName === 'qwen' ? '참조 녹음을 바탕으로 자연스러운 억양과 흐름으로 읽어요.' : S.engineName === 'cosy'
+    ? '★·◆ 참조 녹음만 듣고 따라 해요(학습 모델은 안 씀). 비교 측정: 닮음 0.87, 발음 98%.'
+    : '이 버전의 학습 모델로 말해요. 비교 측정: 닮음 0.76, 발음 96%.';
+  $$('[data-s]').forEach(el => { if (el.type === 'checkbox') el.checked = !!s[el.dataset.s]; else el.value = s[el.dataset.s]; });
+  $$('[data-v]').forEach(el => el.textContent = s[el.dataset.v]);
+  $('#dictRows').innerHTML = (s.dict || []).map(([a, b], i) => `<div class="dict" data-i="${i}"><input data-d="0" value="${esc(a)}" placeholder="글자"><input data-d="1" value="${esc(b)}" placeholder="읽는 소리"><button class="mini" data-ddel>✕</button></div>`).join('');
+}
+function saveSettings() { clearTimeout(setTimer); setTimer = setTimeout(() => post('/api/settings', S.settings), 300); }
+document.addEventListener('input', e => {
+  const k = e.target.dataset.s; if (k) { S.settings[k] = e.target.type === 'checkbox' ? e.target.checked : +e.target.value; $$(`[data-v="${k}"]`).forEach(x => x.textContent = S.settings[k]); saveSettings(); }
+  const d = e.target.dataset.d; if (d != null) { const i = +e.target.closest('.dict').dataset.i; S.settings.dict[i][+d] = e.target.value; saveSettings(); }
+});
+$('#dictRows').onclick = e => { if (e.target.matches('[data-ddel]')) { S.settings.dict.splice(+e.target.closest('.dict').dataset.i, 1); renderSettings(); saveSettings(); } };
+$('#btnDictAdd').onclick = () => { S.settings.dict.push(['', '']); renderSettings(); };
+
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>숏츠 편집기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&family=Black+Han+Sans&family=Do+Hyeon&family=Jua&family=Gowun+Dodum&family=Gowun+Batang:wght@400;700&family=Nanum+Gothic:wght@400;700;800&family=Nanum+Myeongjo:wght@400;700;800&family=Nanum+Pen+Script&family=Gaegu:wght@400;700&family=Sunflower:wght@300;500;700&family=Dongle:wght@400;700&family=Gothic+A1:wght@400;700;900&family=Hi+Melody&family=Yeon+Sung&family=Single+Day&family=IBM+Plex+Sans+KR:wght@400;700&family=Song+Myung&family=Stylish&family=Cute+Font&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="desktop.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">🎬 숏츠 편집기</div>
+  <input id="projName" class="proj-name" data-bind="name" placeholder="프로젝트 이름">
+  
+  <div class="spacer"></div>
+  <span id="saveState" class="muted">저장됨</span>
+  <button id="btnNew">새 프로젝트</button>
+  <button id="btnSaveZip">프로젝트 저장</button>
+  <button id="btnLoadZip">불러오기</button>
+  <button id="btnExport" class="primary">MP4 내보내기</button>
+  <input type="file" id="zipInput" accept=".zip" hidden>
+</header>
+
+<main class="layout">
+  <!-- 왼쪽: 대본·음성·자막 설정 -->
+  <aside class="left panel">
+    <nav class="tabs" id="leftTabs">
+      <button data-tab="media" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3z M3 16l5-5 4 4 3-3 6 6 M16 9h1"/></svg>미디어</button>
+      <button data-tab="voice" class=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V6l11-2v11 M9 17a3 3 0 1 1-3-3h3 M20 15a3 3 0 1 1-3-3h3"/></svg>오디오</button>
+      <button data-tab="script" class=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5h16v3 M12 5v15 M8 20h8"/></svg>텍스트</button>
+      <button data-tab="motion" class=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6 M2 12h4 M3 17h6 M12 5l9 7-9 7z"/></svg>모션</button>
+      <button data-tab="lib" class=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v14H3z M2 3h20v4H2z M9 11h6"/></svg>보관함</button>
+    </nav>
+    <section class="tab" data-tab="media">
+      <input id="newAsset" type="file" accept="image/*,video/*,audio/*" multiple hidden>
+      <button class="primary" id="putMedia">＋ 파일 넣기</button>
+      <p class="hint">클립을 선택한 뒤 소재를 클릭하거나 영상 트랙에 끌어 놓으세요. 오디오를 클릭하면 BGM으로 설정됩니다.</p>
+      <div id="assets"></div>
+    </section>
+    <section class="tab hidden" data-tab="script">
+      <textarea id="script" data-bind="script" placeholder="대본을 붙여 넣으세요. 문장(. ! ?)이나 줄바꿈마다 장면 하나가 됩니다."></textarea>
+      <button id="btnSplit" class="primary wide">문장으로 나누기 →</button>
+      <p class="hint">다시 나눠도 기존 장면의 화면·효과음·타이틀은 순서대로 유지돼요.</p>
+      <p class="hint">자막을 음성으로 읽으려면 <b>오디오</b> 탭에서 “AI 목소리 만들기”를 누르세요.</p>
+    </section>
+
+    <section class="tab hidden" data-tab="voice">
+      <h4>자막 읽어주는 음성(TTS)</h4>
+      <div class="row" style="flex-wrap:wrap">
+        <button id="makeVoices" class="primary" style="flex:1;white-space:nowrap">🔊 AI 목소리 만들기</button>
+        <button id="clearVoices" class="mini" disabled>목소리 지우기</button>
+      </div>
+      <p class="hint">아래 목소리로 자막을 읽어요. 내 목소리는 한 줄에 15~40초 걸려요. AI 목소리를 지워도 🎙 직접 녹음한 파일은 남아요.</p>
+      <hr>
+      <label>목소리 <select id="voiceSel" data-bind="voice.name"></select></label>
+      <label>속도 <span class="val" data-val="voice.rate"></span><input type="range" min="-10" max="10" step="1" data-bind="voice.rate"></label>
+      <label>높낮이 <span class="val" data-val="voice.pitch"></span><input type="range" min="-30" max="30" step="1" data-bind="voice.pitch"></label>
+      <label>문장 사이 쉬는 시간(초) <span class="val" data-val="voice.gap"></span><input type="range" min="0" max="1" step="0.02" data-bind="voice.gap"></label>
+      <p class="hint">이어지는 문장은 쉬지 않고 이어 읽고, 다음 문장 목소리가 시작될 때 화면이 넘어가요.</p>
+      <hr>
+      <h4>목소리 파일로 바꿔 넣기</h4>
+      <button id="btnVoiceFiles" class="wide">목소리 파일 넣기 (여러 개)</button>
+      <input type="file" id="voiceFilesInput" accept="audio/*,.wav,.mp3,.m4a" multiple hidden>
+      <p class="hint">파일 이름 순서(01_, 02_ …)대로 선택한 장면부터 차례로 들어가요. 장면 길이는 파일 길이에 맞춰져요.</p>
+      <button id="btnAllTts" class="wide">모두 TTS로 되돌리기</button>
+      <hr>
+      <h4>목소리 배속 한 번에</h4>
+      <div class="row"><select id="narrRate"><option>0.9</option><option>1</option><option>1.1</option><option>1.15</option><option selected>1.2</option><option>1.25</option><option>1.3</option><option>1.4</option></select><button id="btnNarrRate">전체 적용</button></div>
+      <p class="hint">장면 목소리 파일(🎙 파일)과 얹은 나레이션을 모두 같은 배속으로 바꿔요. 목소리 높낮이는 그대로고, 장면 길이도 자동으로 맞춰져요.</p>
+      <hr><section id="bgmLeft">
+        <h4>BGM</h4>
+        <label>보관함 오디오<select data-bind="bgm.src"></select></label>
+        <div class="row"><button data-add-bgm>파일 넣기</button><button data-clear-bgm>빼기</button></div>
+        <details data-generator>
+          <summary>🎵 BGM 만들기</summary>
+          <label>분위기<select data-mood></select></label>
+          <label>비트<select data-beat><option>없음</option><option selected>은은하게</option><option>리듬감 있게</option></select></label>
+          <label>빠르기<select data-tempo><option value="75">느리게</option><option value="95" selected>보통</option><option value="115">빠르게</option></select></label>
+          <div class="row"><button data-compose>만들기</button><button data-variation disabled>다른 버전</button></div>
+          <button data-listen disabled>▶ 미리듣기</button>
+          <small role="status"></small>
+        </details>
+        <label>볼륨 <span data-val="bgm.vol"></span><input type="range" min="0" max="3" step=".01" data-bind="bgm.vol"></label>
+        <div class="grid2">
+          <label>페이드인(초)<input type="number" min="0" step=".1" data-bind="bgm.fadeIn"></label>
+          <label>페이드아웃(초)<input type="number" min="0" step=".1" data-bind="bgm.fadeOut"></label>
+        </div>
+        <label><input type="checkbox" data-bind="bgm.duck"> 목소리 나올 때 BGM 줄이기</label>
+      </section>
+      <input hidden id="bgmFile" type="file" accept=".mp3,.wav,.m4a">
+      <hr><h4>효과음 자동 넣기</h4>
+      <label>개수<select id="density"><option value="1.5">적게 · 10초당 1~2개</option><option selected value="3.5">보통 · 10초당 3~4개</option><option value="6">많이 · 10초당 5~7개</option></select></label>
+      <label>느낌<select id="mood"><option value="calm">차분</option><option value="cute">귀여움</option><option value="bright">화려</option></select></label>
+      <button class="wide primary" id="autoFx">자동 넣기</button>
+      <button class="wide" id="clearAuto">자동 효과음 모두 지우기</button>
+      <hr><h4>효과음 보관함</h4>
+      <p class="hint">mp3·wav를 넣어 두면 모든 장면에서 골라 쓸 수 있어요. 새 프로젝트를 시작해도 남아요.</p>
+      <button id="btnSfxAdd" class="wide">효과음 파일 넣기</button>
+      <input type="file" id="sfxInput" accept="audio/*" multiple hidden>
+      <ul id="sfxLibList" class="lib-list"></ul>
+    </section>
+
+    
+
+    <section class="tab hidden" data-tab="lib"><button id="audioLink">효과음 보관함 ↗</button>
+      <h4>글꼴 보관함</h4>
+      <p class="hint">갖고 있는 ttf·otf·woff 글꼴을 넣으면 자막·타이틀 글꼴 목록에 나와요.</p>
+      <button id="btnFontAdd" class="wide">글꼴 파일 넣기</button>
+      <input type="file" id="fontInput" accept=".ttf,.otf,.woff,.woff2" multiple hidden>
+      <ul id="fontLibList" class="lib-list"></ul>
+    </section>
+
+    <section class="tab hidden" data-tab="motion">
+      <h4>모션 프롬프트 사전 <span id="mpCount" class="muted"></span></h4>
+      <p class="hint">갓생맘 모션 사전(godseng.mom) 146개. 누르면 전체 프롬프트가 보이고, [ ] 칸만 채워서 Claude에게 붙여 넣으세요.</p>
+      <input id="mpSearch" placeholder="검색 (예: 카운트, 타자, 줌)" style="width:100%">
+      <select id="mpCat" style="width:100%;margin:6px 0"></select>
+      <ul id="mpList" class="lib-list mp-list"></ul>
+    </section>
+  </aside>
+
+  <!-- 가운데: 미리보기 -->
+  <section class="center">
+    <div class="stage" id="stage">
+      <canvas id="preview" width="1080" height="1920"></canvas>
+      <div class="drop-hint">이미지·영상을 끌어다 놓으면 선택한 장면에 들어가요</div>
+    </div>
+    <div class="transport">
+      <button id="btnPlay" class="round" title="재생 (Space)">▶</button>
+      <button id="btnStop" class="round" title="처음으로">⏮</button>
+      <span id="timeLbl" class="time">0:00.0 / 0:00.0</span>
+      <span id="busyLbl" class="muted"></span>
+    </div>
+    
+  </section>
+
+  <!-- 오른쪽: 선택 속성 -->
+  <aside class="right panel">
+    <div class="right-head"><strong id="subject">프로젝트</strong><button class="mini" id="projectView">프로젝트 설정</button></div>
+    <nav id="propertyTabs"></nav>
+    <div id="defaults"><label class="inline">비율
+    <select data-bind="aspect" id="aspect">
+      <option value="9:16">9:16 (숏츠·릴스)</option><option value="4:5">4:5</option><option value="1:1">1:1</option><option value="16:9">16:9</option>
+    </select>
+  </label><h4>자막 기본 스타일 · 전체 장면</h4><section class="tab" data-tab="sub">
+      <label>글꼴 <select class="font-select" data-bind="sub.font"></select></label>
+      <label>굵기 <select data-bind="sub.weight"><option value="400">보통</option><option value="700">굵게</option><option value="800">더 굵게</option><option value="900">가장 굵게</option></select></label>
+      <label>크기 <span class="val" data-val="sub.size"></span><input type="range" min="24" max="160" step="1" data-bind="sub.size"></label>
+      <label>자간 <span class="val" data-val="sub.letter"></span><input type="range" min="-10" max="30" step="0.5" data-bind="sub.letter"></label>
+      <label>줄 간격 <span class="val" data-val="sub.line"></span><input type="range" min="0.9" max="2" step="0.05" data-bind="sub.line"></label>
+      <label>세로 위치 <span class="val" data-val="sub.y"></span><input type="range" min="0.05" max="0.95" step="0.01" data-bind="sub.y"></label>
+      <label>자막 폭 <span class="val" data-val="sub.maxW"></span><input type="range" min="0.4" max="0.98" step="0.01" data-bind="sub.maxW"></label>
+      <div class="row"><label>글자색 <input type="color" data-bind="sub.color"></label>
+        <label class="check"><input type="checkbox" data-bind="sub.glowOn"> 그림자</label>
+        <input type="color" data-bind="sub.glow" title="그림자 색"></div>
+      <label>그림자 퍼짐 <span class="val" data-val="sub.glowBlur"></span><input type="range" min="0" max="60" step="1" data-bind="sub.glowBlur"></label>
+      <label>외곽선 두께 <span class="val" data-val="sub.strokeW"></span><input type="range" min="0" max="16" step="0.5" data-bind="sub.strokeW"></label>
+      <div class="row"><label>외곽선 색 <input type="color" data-bind="sub.stroke"></label></div>
+      <div class="row"><label class="check"><input type="checkbox" data-bind="sub.box"> 배경 박스</label>
+        <input type="color" data-bind="sub.boxColor" title="박스 색"></div>
+      <label>박스 투명도 <span class="val" data-val="sub.boxAlpha"></span><input type="range" min="0" max="1" step="0.05" data-bind="sub.boxAlpha"></label>
+      <label>자막 효과 (모든 장면)
+        <select data-bind="sub.anim"><option value="none">없음</option><option value="pop">톡 튀어나오기</option><option value="rise">아래에서 올라오기</option><option value="word">단어씩 나오기</option><option value="type">타자 치기</option><option value="karaoke">말하는 단어 강조</option><option value="marker">형광펜 칠하기</option></select></label>
+      <div class="row"><label>강조·형광펜 색 <input type="color" data-bind="sub.animColor"></label></div>
+      <p class="hint">장면마다 다르게 하려면 영상 클립의 애니메이션 탭에서 고르세요.</p>
+      <label>긴 문장 끊어 보여주기
+        <select data-bind="sub.chunk"><option value="0">끊지 않기</option><option value="20">약 20자씩</option><option value="14">약 14자씩</option><option value="9">약 9자씩</option></select></label>
+    </section></div>
+    <section id="bgmRight" hidden></section><div id="sceneList" class="scene-list"></div>
+  </aside>
+</main>
+<section id="editorTracks">
+  <div id="resizeTracks" title="타임라인 높이 조절"></div>
+  <div id="tools">
+    <button id="undo" title="실행 취소 (Ctrl+Z)">↶ 실행 취소</button>
+    <button id="redo" title="다시 실행 (Ctrl+Y)">↷ 다시 실행</button>
+    <button id="removeClip" title="선택 삭제 (Delete)">삭제</button>
+    <button id="btnAddScene">+ 장면 추가</button><span id="sceneCount" class="muted"></span><div class="spacer"></div>
+    <button id="fitTracks">전체 보기</button>
+    <button id="less">−</button><input id="zoom" aria-label="타임라인 확대" type="range" min="0" max="100" value="0"><button id="more">＋</button>
+  </div>
+  <div id="lanes"><div id="labels"><small>시간</small><span>타이틀</span><span>자막</span><span>메인 영상</span><span>음성</span><span>효과음</span><span>BGM</span></div>
+  <div class="sequence" id="timeline"><div class="rows" id="tlTrack"></div><div class="playhead" id="playhead"></div></div></div>
+</section>
+
+<!-- 영상 자르기 -->
+<div id="trimModal" class="modal hidden">
+  <div class="modal-box wide">
+    <h3>영상 자르기</h3>
+    <video id="trimVideo" controls></video>
+    <div id="trimBar" class="trim-bar"></div>
+    <div class="row">
+      <label>시작 <input id="trimIn" type="number" step="0.1" min="0"></label><button id="setIn">현재 위치를 시작으로</button>
+      <label>끝 <input id="trimOut" type="number" step="0.1" min="0"></label><button id="setOut">현재 위치를 끝으로</button>
+    </div>
+    <div class="row">
+      <span>중간 잘라내기</span>
+      <input id="cutA" type="number" step="0.1" min="0"><button id="cutMarkA">현재→</button> ~
+      <input id="cutB" type="number" step="0.1" min="0"><button id="cutMarkB">현재→</button>
+      <button id="addCut">이 구간 잘라내기</button>
+    </div>
+    <ul id="cutList" class="lib-list"></ul>
+    <p class="hint">원본 파일은 그대로 두고, 남길 구간만 기억해서 미리보기와 MP4에 반영해요.</p>
+    <div class="row end"><button id="trimReset">원래대로</button><button id="trimCancel">취소</button><button id="trimOk" class="primary">적용</button></div>
+  </div>
+</div>
+
+<!-- 내보내기 진행 -->
+<div id="exportModal" class="modal hidden">
+  <div class="modal-box">
+    <h3>MP4 내보내는 중…</h3>
+    <div class="progress"><div id="expBar"></div></div>
+    <p id="expLbl" class="muted"></p>
+    <p class="hint">프레임을 한 장씩 그려서 고화질로 압축해요. 끝나면 다운로드 폴더에 저장되고 폴더가 열려요. 다른 창을 써도 되지만, 이 탭은 닫지 마세요.</p>
+    <div class="row end"><button id="expCancel">취소</button></div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+<input type="file" id="mediaInput" accept="image/*,video/*" hidden>
+<input type="file" id="ovImageInput" accept="image/*" hidden>
+<input type="file" id="sceneVoiceInput" accept="audio/*" hidden>
+<input type="file" id="sfxLibQuickInput" accept="audio/*" multiple hidden>
+<script type="module" src="js/app.js"></script>
+<script type="module" src="js/motion.js"></script>
+</body>
+</html>

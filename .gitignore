@@ -9,3 +9,16 @@ accounts/*.json
 
 .desktop-icon
 현황판열기_오류.txt
+
+# 숏츠 편집기: 내 작업물은 올리지 않음
+shorts-editor/projects/
+shorts-editor/render-tmp/
+shorts-editor/tts-cache/
+shorts-editor/public/js/motion-prompts.json
+# 내 목소리: 녹음·목소리·만든 음성은 올리지 않음
+my-voice/recordings/
+my-voice/output/
+my-voice/cache/
+my-voice/models/
+my-voice/voicebox-data/
+my-voice/state*.json

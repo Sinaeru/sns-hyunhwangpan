@@ -76,10 +76,25 @@ node setup.js
 2. 자동 업로드나 협업 가져오기를 쓸 때만: `node login.js <계정이름>`으로 업로드 전용 크롬을 띄우고, 수강생이 직접 로그인하게 한다. 비밀번호를 묻거나 받지 않는다.
 3. [배포 새로고침]을 눌러 최근 글이 체크되는지 함께 확인한다.
 
+## 7. 숏츠 편집기 + 내 목소리 (같은 저장소 안에 함께 들어 있음)
+
+설치 폴더 안 `shorts-editor/`(숏츠 편집기, 5178)와 `my-voice/`(내 목소리 TTS, 5179). 현황판 설치가 끝나면 이어서 설치한다(수강생이 "편집기는 나중에"라고 하면 건너뛴다).
+
+1. **필요한 것:** Node.js, ffmpeg(위 2번 표). 내 목소리는 **Voicebox**(무료 오픈소스, GitHub `jamiepine/voicebox` 최신 릴리스)가 더 필요하다. 받기 전에 "목소리 엔진 Voicebox를 설치할게요"라고 한 줄 알린다. 윈도우는 설치 파일(`%LOCALAPPDATA%\Voicebox\voicebox-server.exe`가 생김), 맥은 dmg(`/Applications/Voicebox.app`). 다른 곳에 깔렸으면 실행 파일 경로를 환경변수 `VOICEBOX_EXE`로 준다.
+2. `npm install`은 필요 없다(두 프로그램 모두 node 기본 모듈만 씀).
+3. **바탕화면 바로가기 두 개**를 만든다.
+   - 윈도우: `숏츠 편집기.lnk` → `shorts-editor\start.bat`, `내 목소리.lnk` → `my-voice\start.bat` (작업 폴더 = 각 폴더, 창 최소화로 실행). 실행하면 서버가 켜지고 브라우저가 열린다.
+   - 맥: `숏츠 편집기.command` / `내 목소리.command` (내용: `cd <폴더> && open http://localhost:5178 & node server.js` 식, `chmod +x`).
+4. **확인:** 둘 다 켜서 `http://localhost:5178`, `http://localhost:5179`가 열리면 된다. 내 목소리는 오른쪽 위가 "목소리 엔진 준비됨"이 될 때까지(처음엔 모델 받느라 몇 분) 기다린다.
+5. **내 목소리는 비어 있는 상태로 시작한다.** 강사의 녹음·목소리는 들어 있지 않다. 수강생과 함께 `my-voice/사용법.md` 순서대로 ① 녹음(10~20문장) → ★·◆ 고르기 → ② 새 문장 2줄 만들어 들어 보기까지 진행한다. 안 닮으면 녹음 음량부터 확인하고 ★를 바꿔 본다.
+6. 숏츠 편집기 사용법은 `shorts-editor/사용법.md`. 기본 목소리(윈도우 음성)는 윈도우에서만 된다. 맥은 내 목소리를 쓰거나 목소리 파일을 넣는다.
+7. 수강생 작업물 폴더(`shorts-editor/projects`, `my-voice/recordings`·`output`·`voicebox-data`·`state.json`)는 깃허브에 올라가지 않고, 업데이트 때도 지우거나 덮어쓰지 않는다.
+
 ## 업데이트 ("최신 버전으로 업데이트해 줘")
 
 1. 설치 폴더에 `.git`이 있으면 `git pull`. 없으면(ZIP 설치) https://github.com/Sinaeru/sns-hyunhwangpan/archive/refs/heads/main.zip 을 임시 폴더에 받아 풀고, 프로그램 파일만 설치 폴더에 덮어쓴다.
-   - 절대 덮어쓰거나 지우지 말 것: `accounts/`, `config.json`, `profiles/`, `제작법/`, `autopost.json`(수강생이 켠 값), 데이터 폴더(`자동화 시스템`).
+   - 절대 덮어쓰거나 지우지 말 것: `accounts/`, `config.json`, `profiles/`, `제작법/`, `autopost.json`(수강생이 켠 값), 데이터 폴더(`자동화 시스템`), `shorts-editor/projects/`, `my-voice/`의 `recordings/`·`output/`·`voicebox-data/`·`state.json`.
+   - 숏츠 편집기·내 목소리가 켜져 있었다면 업데이트 뒤 각 창을 닫고 바로가기로 다시 켜게 한다.
 2. `npm install` → `node setup.js` (기존 설정·데이터는 유지된다).
 3. 현황판 서버 다시 시작 (새 코드는 재시작해야 적용된다):
    - 윈도우: 명령줄에 `board_server.js`가 있는 node 프로세스만 끄고 `board_hidden.vbs` 실행.
